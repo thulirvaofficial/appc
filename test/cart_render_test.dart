@@ -7,6 +7,13 @@ import 'package:thulirva_app/providers/cart_provider.dart';
 
 void main() {
   testWidgets('CartScreen renders item card when cart has 1 product', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1600);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
     final container = ProviderContainer();
 
     final testProduct = ProductModel(

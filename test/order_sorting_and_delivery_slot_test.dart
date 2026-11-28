@@ -207,7 +207,6 @@ class _FakeOrderNotifier extends StateNotifier<OrderState> implements OrderNotif
   @override
   Future<OrderModel?> placeOrder(Map<String, dynamic> payload) async => null;
 
-  @override
   Future<bool> cancelOrder(String orderId) async => false;
 
   @override
