@@ -9,6 +9,7 @@ import 'home/home_screen.dart';
 import 'orders/my_orders_screen.dart';
 import 'profile/profile_screen.dart';
 import 'subscriptions/subscriptions_screen.dart';
+import 'support/ai_assistant_sheet.dart';
 import 'widgets/app_update_dialog.dart';
 import 'widgets/side_menu_drawer.dart';
 
@@ -97,6 +98,21 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
         body: IndexedStack(
           index: _currentIndex,
           children: screens,
+        ),
+        floatingActionButton: FloatingActionButton.extended(
+          heroTag: 'thulirva_ai_fab',
+          backgroundColor: AppColors.forestGreen,
+          foregroundColor: Colors.white,
+          icon: const Icon(Icons.auto_awesome),
+          label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold)),
+          onPressed: () {
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.transparent,
+              builder: (_) => const AiAssistantSheet(),
+            );
+          },
         ),
         bottomNavigationBar: Container(
         decoration: BoxDecoration(

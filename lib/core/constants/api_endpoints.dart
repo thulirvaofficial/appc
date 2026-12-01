@@ -181,4 +181,18 @@ class ApiEndpoints {
   static const String appReleaseCheck = '/app/releases/check';
   static const String appReleaseLatest = '/app/releases/latest';
   static const String appReleaseDownload = '/app/releases/download';
+
+  // Banners, Loyalty, Rewards, Curd Pots & AI Assistant
+  static const String banners = '/banners';
+  static const String loyaltySummary = '/loyalty/summary';
+  static const String loyaltyRedeem = '/loyalty/redeem';
+  static const String rewards = '/rewards';
+  static const String myRewardRedemptions = '/rewards/my-redemptions';
+  static const String redeemReward = '/rewards/redeem';
+  static const String validateReward = '/rewards/validate';
+  static const String myCurdPots = '/curd-pots/my-deposits';
+  static const String curdPotsBase = '/curd-pots';
+  static const String aiConfig = '/ai/config';
+  static const String aiChat = '/ai/chat';
+  static const String aiEscalate = '/ai/escalate';
 }

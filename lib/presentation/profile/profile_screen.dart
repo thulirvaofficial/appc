@@ -15,6 +15,7 @@ import 'about_screen.dart';
 import 'addresses_screen.dart';
 import 'my_profile_screen.dart';
 import 'offers_screen.dart';
+import '../loyalty/loyalty_rewards_screen.dart';
 import '../support/support_tickets_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
@@ -277,6 +278,17 @@ class ProfileScreen extends ConsumerWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const AddressesScreen()),
+                  );
+                },
+              ),
+              _buildMenuItem(
+                icon: Icons.card_giftcard_rounded,
+                title: 'Loyalty, Rewards & Curd Pots',
+                subtitle: 'Points balance, rewards & pot deposits',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const LoyaltyRewardsScreen()),
                   );
                 },
               ),
