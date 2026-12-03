@@ -15,6 +15,7 @@ import 'about_screen.dart';
 import 'addresses_screen.dart';
 import 'my_profile_screen.dart';
 import '../loyalty/rewards_wallet_screen.dart';
+import '../widgets/ai_assistant_sheet.dart';
 import 'offers_screen.dart';
 import '../support/support_tickets_screen.dart';
 
@@ -300,6 +301,19 @@ class ProfileScreen extends ConsumerWidget {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const OffersScreen()),
+                  );
+                },
+              ),
+              _buildMenuItem(
+                icon: Icons.auto_awesome,
+                title: 'AI Support Assistant',
+                subtitle: 'Chat in English or தமிழ் (Orders, Wallet, Prices)',
+                onTap: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    backgroundColor: Colors.transparent,
+                    builder: (_) => const AiAssistantSheet(),
                   );
                 },
               ),

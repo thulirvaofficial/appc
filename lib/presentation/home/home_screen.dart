@@ -22,6 +22,7 @@ import '../../providers/subscription_provider.dart';
 import '../../providers/business_config_provider.dart';
 import '../cart/cart_screen.dart';
 import '../notifications/notifications_screen.dart';
+import '../widgets/ai_assistant_sheet.dart';
 import '../orders/customer_live_tracking_screen.dart';
 import '../products/product_details_screen.dart';
 import '../products/products_list_screen.dart';
@@ -208,6 +209,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                 ),
                               ),
                               const Spacer(),
+                          // AI Support Assistant
+                          IconButton(
+                            tooltip: 'THULIRVA AI Support',
+                            icon: const Icon(Icons.auto_awesome, color: Color(0xFFF4DE93), size: 22),
+                            onPressed: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                backgroundColor: Colors.transparent,
+                                builder: (_) => const AiAssistantSheet(),
+                              );
+                            },
+                          ),
                           // Notification Bell
                           IconButton(
                             icon: Badge(
