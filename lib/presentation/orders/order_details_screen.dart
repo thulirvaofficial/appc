@@ -495,6 +495,21 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                   const SizedBox(height: 10),
                   Text(order.customerName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   if (isPickup) ...[
+                    if (order.pickupId != null && order.pickupId!.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFAF5E6),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: const Color(0xFFD8BC7A)),
+                        ),
+                        child: Text(
+                          '🎫 Pickup ID: ${order.pickupId}',
+                          style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.forestGreen),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 4),
                     Text(
                       'Store Location: ${order.pickupLocationName ?? 'Thulirva Farm Store, Chennai'}',

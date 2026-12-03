@@ -17,6 +17,7 @@ import '../../providers/order_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../../providers/business_config_provider.dart';
+import '../../providers/rewards_provider.dart';
 import '../profile/addresses_screen.dart';
 import '../subscriptions/subscriptions_screen.dart';
 import '../widgets/thulirva_button.dart';
@@ -63,6 +64,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   List<Map<String, dynamic>> _availableDeliverySlots = [];
 
   final TextEditingController _utrController = TextEditingController();
+  final TextEditingController _loyaltyPtsController = TextEditingController();
+  bool _useWalletBalance = false;
+  int _redeemedLoyaltyPoints = 0;
+  double _loyaltyDiscountAmount = 0.0;
   File? _paymentProofFile;
   String? _paymentProofBase64;
   final ImagePicker _picker = ImagePicker();
@@ -77,6 +82,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     _checkCustomerCodEligibility();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       ref.read(businessConfigProvider.notifier).fetchDeliveryConfig();
+      ref.read(rewardsProvider.notifier).fetchSummary();
     });
   }
 
@@ -576,7 +582,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final isFreeDelivery = !cartState.deliveryChargesEnabled || normalSubtotal >= cartState.freeDeliveryThreshold;
     final deliveryFee = isPickup ? 0.0 : (isFreeDelivery ? 0.0 : cartState.deliveryCharge);
     final tipAmount = cartState.tipAmount;
-    final calculatedGrandTotal = normalSubtotal - cartState.discountAmount + deliveryFee + tipAmount;
+    final rewardsState = ref.read(rewardsProvider);
+    final preRewardTotal = (normalSubtotal - cartState.discountAmount + deliveryFee + tipAmount).clamp(0.0, double.infinity);
+    final afterLoyalty = (preRewardTotal - _loyaltyDiscountAmount).clamp(0.0, double.infinity);
+    final walletToUse = _useWalletBalance ? rewardsState.walletBalance.clamp(0.0, afterLoyalty) : 0.0;
+    final calculatedGrandTotal = (afterLoyalty - walletToUse).clamp(0.0, double.infinity);
 
     final bizConfig = ref.read(businessConfigProvider);
     final activeUpiId = bizConfig.upiId.isNotEmpty ? bizConfig.upiId : '7904880944@superyes';
@@ -589,6 +599,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       'delivery_type': isPickup ? 'pickup' : 'delivery',
       'order_type': isPickup ? 'pickup' : 'delivery',
       'is_pickup': isPickup,
+      'is_prepaid_pickup': isPickup && !isCod,
       'delivery_zone': isPickup ? null : (_selectedDeliveryZone is Map ? _selectedDeliveryZone['name'] : _selectedDeliveryZone?.toString()),
       'pickup_location_id': _selectedPickupLocation?['id'] ?? 1,
       'pickup_location_name': _selectedPickupLocation?['name'] ?? storeSettings.storeName,
@@ -617,6 +628,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       'delivery_charge': deliveryFee,
       'discount_amount': cartState.discountAmount,
       'promo_code': cartState.appliedCouponCode,
+      'redeem_loyalty_points': _redeemedLoyaltyPoints,
+      'use_wallet_amount': walletToUse,
       'tip_amount': tipAmount,
       'tipAmount': tipAmount,
       'total': calculatedGrandTotal,
@@ -1789,6 +1802,70 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                               Text('Promo Discount (${cartState.appliedCouponCode})', style: const TextStyle(color: AppColors.naturalGreen, fontSize: 12)),
                               Text('-₹${cartState.discountAmount.toStringAsFixed(0)}', style: const TextStyle(color: AppColors.naturalGreen, fontWeight: FontWeight.w700, fontSize: 12)),
                             ],
+                          ),
+                        ],
+                        if (ref.watch(rewardsProvider).walletBalance > 0 || ref.watch(rewardsProvider).loyaltyPoints > 0) ...[
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFAF6EA),
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: const Color(0xFFD8BC7A)),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                if (ref.watch(rewardsProvider).walletBalance > 0)
+                                  CheckboxListTile(
+                                    dense: true,
+                                    contentPadding: EdgeInsets.zero,
+                                    value: _useWalletBalance,
+                                    onChanged: (v) => setState(() => _useWalletBalance = v ?? false),
+                                    title: Text(
+                                      'Use Wallet (Avail: ₹${ref.watch(rewardsProvider).walletBalance.toStringAsFixed(2)})',
+                                      style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.forestGreen),
+                                    ),
+                                  ),
+                                if (ref.watch(rewardsProvider).loyaltyPoints > 0)
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextField(
+                                          controller: _loyaltyPtsController,
+                                          keyboardType: TextInputType.number,
+                                          decoration: InputDecoration(
+                                            hintText: 'Redeem pts (Avail: ${ref.watch(rewardsProvider).loyaltyPoints})',
+                                            isDense: true,
+                                            border: const OutlineInputBorder(),
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      ElevatedButton(
+                                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen, foregroundColor: Colors.white),
+                                        onPressed: () async {
+                                          final pts = int.tryParse(_loyaltyPtsController.text.trim()) ?? 0;
+                                          if (pts <= 0) return;
+                                          final prev = await ref.read(rewardsProvider.notifier).previewLoyaltyRedeem(pts);
+                                          if (!mounted) return;
+                                          if (prev['eligible'] == true) {
+                                            setState(() {
+                                              _redeemedLoyaltyPoints = (prev['points'] as num).toInt();
+                                              _loyaltyDiscountAmount = ((prev['discount_amount'] ?? 0) as num).toDouble();
+                                            });
+                                          } else {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              SnackBar(content: Text((prev['reason'] ?? 'Not eligible').toString())),
+                                            );
+                                          }
+                                        },
+                                        child: const Text('Apply', style: TextStyle(fontSize: 12)),
+                                      ),
+                                    ],
+                                  ),
+                              ],
+                            ),
                           ),
                         ],
                         if (cartState.tipAmount > 0) ...[

@@ -9,7 +9,7 @@ import 'home/home_screen.dart';
 import 'orders/my_orders_screen.dart';
 import 'profile/profile_screen.dart';
 import 'subscriptions/subscriptions_screen.dart';
-import 'support/ai_assistant_sheet.dart';
+import 'widgets/ai_assistant_sheet.dart';
 import 'widgets/app_update_dialog.dart';
 import 'widgets/side_menu_drawer.dart';
 
@@ -102,9 +102,9 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'thulirva_ai_fab',
           backgroundColor: AppColors.forestGreen,
-          foregroundColor: Colors.white,
-          icon: const Icon(Icons.auto_awesome),
-          label: const Text('Ask AI', style: TextStyle(fontWeight: FontWeight.bold)),
+          foregroundColor: const Color(0xFFF4DE93),
+          icon: const Icon(Icons.auto_awesome, size: 18),
+          label: const Text('AI Help', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
           onPressed: () {
             showModalBottomSheet(
               context: context,

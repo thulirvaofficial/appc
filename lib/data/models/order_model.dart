@@ -26,6 +26,7 @@ class OrderModel {
   final String createdAt;
   final String deliveryType;
   final bool isPickup;
+  final String? pickupId;
   final String? pickupSlot;
   final String? pickupLocationName;
   final String? orderNumber;
@@ -97,6 +98,7 @@ class OrderModel {
     required this.createdAt,
     this.deliveryType = 'delivery',
     this.isPickup = false,
+    this.pickupId,
     this.pickupSlot,
     this.pickupLocationName,
     this.orderNumber,
@@ -149,6 +151,7 @@ class OrderModel {
       createdAt: json['created_at']?.toString() ?? json['createdAt']?.toString() ?? json['date']?.toString() ?? '',
       deliveryType: dType,
       isPickup: isPick,
+      pickupId: json['pickup_id']?.toString(),
       pickupSlot: json['pickup_slot']?.toString(),
       pickupLocationName: json['pickup_location_name']?.toString(),
       deliverySlot: json['delivery_slot']?.toString() ?? json['deliverySlot']?.toString() ?? json['pickup_slot']?.toString(),

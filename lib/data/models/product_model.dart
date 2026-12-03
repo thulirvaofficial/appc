@@ -86,8 +86,6 @@ class ProductModel {
   final String certification;
   final String? seoTitle;
   final String? seoDescription;
-  final bool isPotProduct;
-  final double potDepositAmount;
 
   ProductModel({
     required this.id,
@@ -117,8 +115,6 @@ class ProductModel {
     this.certification = '',
     this.seoTitle,
     this.seoDescription,
-    this.isPotProduct = false,
-    this.potDepositAmount = 0.0,
   });
 
   ProductVariantModel? get defaultVariant {
@@ -196,8 +192,6 @@ class ProductModel {
       certification: (json['certification'] ?? '').toString(),
       seoTitle: json['seo_title']?.toString(),
       seoDescription: json['seo_description']?.toString(),
-      isPotProduct: json['is_pot_product'] == true || SafeParseUtil.toDouble(json['pot_deposit_amount']) > 0,
-      potDepositAmount: SafeParseUtil.toDouble(json['pot_deposit_amount']),
     );
   }
 
