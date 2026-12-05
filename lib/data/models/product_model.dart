@@ -60,6 +60,7 @@ class ProductVariantModel {
 
 class ProductModel {
   final dynamic id;
+  final dynamic categoryId;
   final String name;
   final String category;
   final String? categoryName;
@@ -89,6 +90,7 @@ class ProductModel {
 
   ProductModel({
     required this.id,
+    this.categoryId,
     required this.name,
     required this.category,
     this.categoryName,
@@ -160,11 +162,18 @@ class ProductModel {
         ? Map<String, dynamic>.from(json['refund_policy'] as Map)
         : null;
 
+    final rawCat = json['category']?.toString().trim();
+    final rawCatName = json['category_name']?.toString().trim();
+    final resolvedCat = (rawCat != null && rawCat.isNotEmpty)
+        ? rawCat
+        : ((rawCatName != null && rawCatName.isNotEmpty) ? rawCatName : '');
+
     return ProductModel(
       id: parsedId,
+      categoryId: json['category_id'] ?? json['categoryId'],
       name: parsedName,
-      category: (json['category'] ?? json['category_name'] ?? 'Dairy').toString(),
-      categoryName: json['category_name']?.toString() ?? json['category']?.toString(),
+      category: resolvedCat,
+      categoryName: rawCatName ?? (resolvedCat.isNotEmpty ? resolvedCat : null),
       price: parsedPrice,
       comparePrice: json['compare_price'] != null ? SafeParseUtil.toDouble(json['compare_price']) : null,
       weight: parsedWeight,
@@ -251,6 +260,7 @@ class ProductModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'category_id': categoryId,
       'name': name,
       'category': category,
       'category_name': categoryName,

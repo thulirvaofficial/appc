@@ -43,11 +43,17 @@ class ProductState {
 
     // Category filter
     if (selectedCategory != 'All') {
-      final catLower = selectedCategory.toLowerCase();
+      final catLower = selectedCategory.toLowerCase().trim();
       list = list.where((p) {
-        final pCat = p.category.toLowerCase();
-        final pCatName = (p.categoryName ?? '').toLowerCase();
-        return pCat == catLower || pCatName.contains(catLower) || catLower.contains(pCat);
+        final pCat = p.category.toLowerCase().trim();
+        final pCatName = (p.categoryName ?? '').toLowerCase().trim();
+        if (pCat.isNotEmpty && (pCat == catLower || pCat.contains(catLower) || catLower.contains(pCat))) {
+          return true;
+        }
+        if (pCatName.isNotEmpty && (pCatName == catLower || pCatName.contains(catLower) || catLower.contains(pCatName))) {
+          return true;
+        }
+        return false;
       }).toList();
     }
 
