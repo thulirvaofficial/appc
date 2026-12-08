@@ -495,6 +495,37 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                   const SizedBox(height: 10),
                   Text(order.customerName, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
                   if (isPickup) ...[
+                    Builder(builder: (_) {
+                      final rawCode = (order.orderNumber != null && order.orderNumber!.isNotEmpty)
+                          ? order.orderNumber!
+                          : order.id.toString();
+                      final last4 = rawCode.length >= 4
+                          ? rawCode.substring(rawCode.length - 4)
+                          : rawCode.padLeft(4, '0');
+                      return Container(
+                        width: double.infinity,
+                        margin: const EdgeInsets.only(top: 8, bottom: 4),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF173F2D),
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: const Color(0xFFD8BC7A)),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            const Text(
+                              '4-Digit Pickup Code',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: Color(0xFFF4DE93)),
+                            ),
+                            Text(
+                              last4,
+                              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900, letterSpacing: 4, color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
                     if (order.pickupId != null && order.pickupId!.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Container(

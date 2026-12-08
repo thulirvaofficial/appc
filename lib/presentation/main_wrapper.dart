@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:socket_io_client/socket_io_client.dart' as socket_io;
+import '../core/constants/api_endpoints.dart';
 import '../core/constants/app_colors.dart';
 import '../core/services/app_update_service.dart';
+import '../providers/category_provider.dart';
 import '../providers/current_tab_provider.dart';
+import '../providers/notification_provider.dart';
 import '../providers/order_provider.dart';
+import '../providers/product_provider.dart';
 import 'categories/categories_screen.dart';
 import 'home/home_screen.dart';
 import 'orders/my_orders_screen.dart';
@@ -26,6 +31,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
   late int _currentIndex;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
   final List<int> _tabHistory = [];
+  socket_io.Socket? _syncSocket;
 
   @override
   void initState() {
@@ -36,8 +42,48 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
       if (mounted) {
         ref.read(currentTabProvider.notifier).state = _currentIndex;
         _checkAppUpdate();
+        _connectRealtimeSync();
       }
     });
+  }
+
+  void _connectRealtimeSync() {
+    try {
+      final serverRoot = ApiEndpoints.baseUrl.replaceAll('/api', '');
+      _syncSocket = socket_io.io(
+        serverRoot,
+        socket_io.OptionBuilder()
+            .setTransports(['websocket', 'polling'])
+            .enableReconnection()
+            .build(),
+      );
+      _syncSocket?.on('product:updated', (_) {
+        if (mounted) ref.read(productProvider.notifier).fetchProducts();
+      });
+      _syncSocket?.on('category:updated', (_) {
+        if (mounted) {
+          ref.read(categoryProvider.notifier).fetchCategories();
+          ref.read(productProvider.notifier).fetchProducts();
+        }
+      });
+      _syncSocket?.on('order:updated', (_) {
+        if (mounted) ref.read(orderProvider.notifier).fetchOrders();
+      });
+      _syncSocket?.on('order:created', (_) {
+        if (mounted) ref.read(orderProvider.notifier).fetchOrders();
+      });
+      _syncSocket?.on('notification:new', (_) {
+        if (mounted) ref.read(notificationProvider.notifier).fetchNotifications();
+      });
+    } catch (e) {
+      debugPrint('⚠️ [REALTIME SYNC] Socket init error: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    _syncSocket?.dispose();
+    super.dispose();
   }
 
   Future<void> _checkAppUpdate() async {
