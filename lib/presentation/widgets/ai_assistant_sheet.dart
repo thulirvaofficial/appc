@@ -51,8 +51,12 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
       final d = res.data;
       if (d is Map) {
         _sessionId = d['session_id']?.toString() ?? _sessionId;
+        final rawReply = d['reply'] ?? d['message'];
+        final safeReply = (rawReply != null && rawReply.toString().trim().isNotEmpty && rawReply.toString() != 'null')
+            ? rawReply.toString()
+            : (_lang == 'ta' ? 'மன்னிக்கவும், இப்போது பதிலளிக்க முடியவில்லை.' : 'Sorry, I could not process that request.');
         setState(() {
-          _messages.add({'role': 'assistant', 'text': (d['reply'] ?? 'No response').toString()});
+          _messages.add({'role': 'assistant', 'text': safeReply});
         });
       }
     } catch (_) {
@@ -151,6 +155,27 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                   ),
                 );
               },
+            ),
+          ),
+          SizedBox(
+            height: 40,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              children: (_lang == 'ta'
+                      ? ['என் ஆர்டர் நிலை & விவரம்', 'பால் விலை', 'வாலட் & புள்ளிகள்', 'சந்தா திட்டங்கள்', 'டெலிவரி பகுதிகள்']
+                      : ['Order Status & Details', 'Milk & Product Prices', 'Wallet & Points', 'Subscription Plans', 'Delivery Areas'])
+                  .map(
+                    (chip) => Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        label: Text(chip, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: AppColors.forestGreen)),
+                        backgroundColor: const Color(0xFFE8F0E2),
+                        onPressed: () => _send(chip),
+                      ),
+                    ),
+                  )
+                  .toList(),
             ),
           ),
           TextButton.icon(
