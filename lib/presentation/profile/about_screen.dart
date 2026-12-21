@@ -51,7 +51,7 @@ class AboutScreen extends StatelessWidget {
               ),
               child: ClipOval(
                 child: Image.asset(
-                  'assets/images/logo/logo.jpg',
+                  'assets/images/logo.png',
                   fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => const Center(
                     child: Icon(Icons.eco, color: AppColors.forestGreen, size: 48),
