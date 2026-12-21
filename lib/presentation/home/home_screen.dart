@@ -182,31 +182,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           Row(
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.menu, color: Colors.white, size: 24),
+                                tooltip: 'Open Menu',
+                                icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 24),
                                 onPressed: widget.onOpenDrawer,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                               ),
                               const SizedBox(width: 12),
-                              // Thulirva Brand Logo (Crisp White & Gold Circular Emblem on Forest Green, No clipping)
-                              Image.asset(
-                                'assets/images/thulirva_brand_logo_white.png',
-                                height: 38,
-                                fit: BoxFit.contain,
-                                errorBuilder: (_, __, ___) => const Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      '🌿 THULIRVA',
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 18,
-                                        letterSpacing: 1.2,
+                              // Original Thulirva Circular Brand Logo + Wordmark (matching website header)
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    padding: const EdgeInsets.all(2),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: AppColors.gold, width: 1.2),
+                                    ),
+                                    child: ClipOval(
+                                      child: Image.asset(
+                                        'assets/images/logo.png',
+                                        fit: BoxFit.contain,
+                                        filterQuality: FilterQuality.high,
                                       ),
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                  const SizedBox(width: 9),
+                                  const Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Text(
+                                        'THULIRVA',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 16,
+                                          letterSpacing: 0.8,
+                                          height: 1.1,
+                                        ),
+                                      ),
+                                      Text(
+                                        'ROOTED IN NATURE',
+                                        style: TextStyle(
+                                          color: Color(0xFFC8DBBF),
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 8.5,
+                                          letterSpacing: 1.4,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ),
                               const Spacer(),
                           // AI Support Assistant
@@ -692,7 +722,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                             return ProductCard(product: products[index]);
                           },
                         ),
-                      const SizedBox(height: 30),
+                      const SizedBox(height: 88),
                     ],
                   ),
                 ),

@@ -192,8 +192,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
               child: Row(
                 children: [
                   _buildTypeTab('all', 'All Orders', orderState.allOrdersCount, orderState.typeFilter == 'all'),
-                  _buildTypeTab('product', '🛒 Products', orderState.productOrdersCount, orderState.typeFilter == 'product'),
-                  _buildTypeTab('subscription', '📅 Subscriptions', orderState.subscriptionOrdersCount, orderState.typeFilter == 'subscription'),
+                  _buildTypeTab('product', 'Products', orderState.productOrdersCount, orderState.typeFilter == 'product'),
+                  _buildTypeTab('subscription', 'Subscriptions', orderState.subscriptionOrdersCount, orderState.typeFilter == 'subscription'),
                 ],
               ),
             ),

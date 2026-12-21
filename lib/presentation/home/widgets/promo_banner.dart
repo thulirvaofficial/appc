@@ -37,13 +37,20 @@ class PromoBanner extends StatelessWidget {
                 errorBuilder: (_, __, ___) => Container(
                   color: AppColors.forestGreen,
                   child: const Center(
-                    child: Text(
-                      '🌿 THULIRVA',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
-                      ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.eco_rounded, color: AppColors.gold, size: 22),
+                        SizedBox(width: 8),
+                        Text(
+                          'THULIRVA',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

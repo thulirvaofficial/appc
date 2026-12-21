@@ -129,22 +129,30 @@ class ProductImageFrame extends StatelessWidget {
 
   Widget _buildFallbackWidget() {
     final assetPath = _resolveFallbackAsset();
-    return Image.asset(
-      assetPath,
-      fit: fit,
-      alignment: Alignment.center,
-      errorBuilder: (_, __, ___) => Container(
-        color: backgroundColor,
+    if (assetPath != null) {
+      return Image.asset(
+        assetPath,
+        fit: fit,
         alignment: Alignment.center,
-        child: Text(
-          fallbackEmoji ?? product?.emoji ?? '🥛',
-          style: const TextStyle(fontSize: 32),
-        ),
+        errorBuilder: (_, __, ___) => _neutralPlaceholder(),
+      );
+    }
+    return _neutralPlaceholder();
+  }
+
+  Widget _neutralPlaceholder() {
+    return Container(
+      color: backgroundColor,
+      alignment: Alignment.center,
+      child: Icon(
+        Icons.eco_rounded,
+        size: 38,
+        color: AppColors.forestGreen.withValues(alpha: 0.45),
       ),
     );
   }
 
-  String _resolveFallbackAsset() {
+  String? _resolveFallbackAsset() {
     if (fallbackAssetName != null && fallbackAssetName!.isNotEmpty) {
       return fallbackAssetName!;
     }
@@ -156,16 +164,10 @@ class ProductImageFrame extends StatelessWidget {
       return 'assets/images/products/pure_cow_ghee.jpg';
     } else if (name.contains('paneer') || name.contains('tofu') || cat.contains('paneer')) {
       return 'assets/images/products/fresh_paneer.jpg';
-    } else if (name.contains('curd') ||
-        name.contains('oil') ||
-        name.contains('masala') ||
-        name.contains('vegan') ||
-        cat.contains('oil') ||
-        cat.contains('grocery') ||
-        cat.contains('spice')) {
-      return 'assets/images/products/product_lineup.jpg';
+    } else if (name.contains('milk') || cat.contains('milk')) {
+      return 'assets/images/products/fresh_cow_milk.jpg';
     }
 
-    return 'assets/images/products/fresh_cow_milk.jpg';
+    return null;
   }
 }

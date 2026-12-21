@@ -26,7 +26,7 @@ class ProductCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isPickupOnly = ref.watch(settingsProvider).isPickupOnly;
     final inCartQty = ref.watch(cartProvider.notifier).getProductQuantity(product.id);
-    final effectiveBadge = isPickupOnly ? '🏪 Pickup Only' : product.badge;
+    final effectiveBadge = isPickupOnly ? 'Pickup Only' : product.badge;
 
     return GestureDetector(
       onTap: () {
@@ -198,15 +198,15 @@ class ProductCard extends ConsumerWidget {
                                         ),
                                       )
                                     : Container(
-                                        width: 28,
-                                        height: 28,
+                                        width: 30,
+                                        height: 30,
                                         decoration: BoxDecoration(
                                           color: AppColors.forestGreen,
-                                          borderRadius: BorderRadius.circular(6),
+                                          borderRadius: BorderRadius.circular(8),
                                         ),
                                         alignment: Alignment.center,
                                         child: const Icon(
-                                          Icons.add,
+                                          Icons.add_rounded,
                                           color: Colors.white,
                                           size: 18,
                                         ),

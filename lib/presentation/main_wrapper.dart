@@ -4,17 +4,18 @@ import 'package:socket_io_client/socket_io_client.dart' as socket_io;
 import '../core/constants/api_endpoints.dart';
 import '../core/constants/app_colors.dart';
 import '../core/services/app_update_service.dart';
+import '../providers/cart_provider.dart';
 import '../providers/category_provider.dart';
 import '../providers/current_tab_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
+import 'cart/cart_screen.dart';
 import 'categories/categories_screen.dart';
 import 'home/home_screen.dart';
 import 'orders/my_orders_screen.dart';
 import 'profile/profile_screen.dart';
 import 'subscriptions/subscriptions_screen.dart';
-import 'widgets/ai_assistant_sheet.dart';
 import 'widgets/app_update_dialog.dart';
 import 'widgets/side_menu_drawer.dart';
 
@@ -115,6 +116,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
   @override
   Widget build(BuildContext context) {
     final syncedTab = ref.watch(currentTabProvider);
+    final cartCount = ref.watch(cartProvider).totalItemCount;
     if (syncedTab != _currentIndex) {
       _currentIndex = syncedTab;
     }
@@ -146,17 +148,30 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
           children: screens,
         ),
         floatingActionButton: FloatingActionButton.extended(
-          heroTag: 'thulirva_ai_fab',
-          backgroundColor: AppColors.forestGreen,
+          heroTag: 'thulirva_cart_fab',
+          tooltip: 'Open Shopping Cart',
+          backgroundColor: const Color(0xFF164C38),
           foregroundColor: const Color(0xFFF4DE93),
-          icon: const Icon(Icons.auto_awesome, size: 18),
-          label: const Text('AI Help', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5)),
+          elevation: 4,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
+            side: const BorderSide(color: AppColors.gold, width: 1.2),
+          ),
+          extendedPadding: const EdgeInsets.symmetric(horizontal: 16),
+          icon: Badge(
+            isLabelVisible: cartCount > 0,
+            backgroundColor: AppColors.cancelled,
+            label: Text(
+              '$cartCount',
+              style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w800),
+            ),
+            child: const Icon(Icons.shopping_cart_rounded, size: 20),
+          ),
+          label: const Text('Cart', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
           onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: Colors.transparent,
-              builder: (_) => const AiAssistantSheet(),
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const CartScreen()),
             );
           },
         ),
@@ -183,31 +198,31 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
                   index: 0,
                   label: 'Home',
                   icon: Icons.home_outlined,
-                  activeIcon: Icons.home,
+                  activeIcon: Icons.home_rounded,
                 ),
                 _buildNavItem(
                   index: 1,
                   label: 'Categories',
                   icon: Icons.grid_view_outlined,
-                  activeIcon: Icons.grid_view,
+                  activeIcon: Icons.grid_view_rounded,
                 ),
                 _buildNavItem(
                   index: 2,
                   label: 'Subscriptions',
                   icon: Icons.calendar_month_outlined,
-                  activeIcon: Icons.calendar_month,
+                  activeIcon: Icons.calendar_month_rounded,
                 ),
                 _buildNavItem(
                   index: 3,
                   label: 'Orders',
                   icon: Icons.receipt_long_outlined,
-                  activeIcon: Icons.receipt_long,
+                  activeIcon: Icons.receipt_long_rounded,
                 ),
                 _buildNavItem(
                   index: 4,
                   label: 'Profile',
-                  icon: Icons.person_outline,
-                  activeIcon: Icons.person,
+                  icon: Icons.person_outline_rounded,
+                  activeIcon: Icons.person_rounded,
                 ),
               ],
             ),
@@ -228,9 +243,15 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
     final isSelected = _currentIndex == index;
 
     return Expanded(
-      child: InkWell(
-        onTap: () => _onTabTapped(index),
-        borderRadius: BorderRadius.circular(16),
+      child: Semantics(
+        label: label,
+        selected: isSelected,
+        button: true,
+        child: Tooltip(
+          message: label,
+          child: InkWell(
+            onTap: () => _onTabTapped(index),
+            borderRadius: BorderRadius.circular(16),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
@@ -266,6 +287,8 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
                 overflow: TextOverflow.ellipsis,
               ),
             ],
+          ),
+        ),
           ),
         ),
       ),

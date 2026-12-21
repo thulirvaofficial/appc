@@ -756,7 +756,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Add farm fresh A2 milk, bilona ghee, paneer, and groceries to your cart.',
+              'Add farm fresh cow milk, bilona ghee, paneer, and groceries to your cart.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFF6E8072), fontSize: 13),
             ),

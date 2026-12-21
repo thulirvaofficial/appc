@@ -54,20 +54,21 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
         backgroundColor == AppColors.deepGreen;
 
     final iconColor = isDarkHeader ? Colors.white : AppColors.forestGreen;
-    final logoAsset = isDarkHeader
-        ? 'assets/images/thulirva_brand_logo_white.png'
-        : 'assets/images/thulirva_brand_logo.png';
+    final textColor = isDarkHeader ? Colors.white : AppColors.forestGreen;
+    final subColor = isDarkHeader ? const Color(0xFFC8DBBF) : AppColors.naturalGreen;
 
     Widget? leadingWidget = leading;
     if (leadingWidget == null) {
       if (showBack || Navigator.canPop(context)) {
         leadingWidget = IconButton(
-          icon: Icon(Icons.arrow_back, color: iconColor, size: 24),
+          tooltip: 'Back',
+          icon: Icon(Icons.arrow_back_rounded, color: iconColor, size: 24),
           onPressed: onBack ?? () => Navigator.pop(context),
         );
       } else if (onOpenDrawer != null) {
         leadingWidget = IconButton(
-          icon: Icon(Icons.menu, color: iconColor, size: 24),
+          tooltip: 'Open Menu',
+          icon: Icon(Icons.menu_rounded, color: iconColor, size: 24),
           onPressed: onOpenDrawer,
         );
       }
@@ -81,7 +82,8 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
       if (showSearch) {
         actions.add(
           IconButton(
-            icon: Icon(Icons.search, color: iconColor, size: 22),
+            tooltip: 'Search Products',
+            icon: Icon(Icons.search_rounded, color: iconColor, size: 22),
             onPressed: onSearchTap,
           ),
         );
@@ -90,6 +92,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
       if (showNotifications) {
         actions.add(
           IconButton(
+            tooltip: 'Notifications',
             icon: Badge(
               isLabelVisible: unreadNotifs > 0,
               backgroundColor: AppColors.cancelled,
@@ -97,7 +100,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 '$unreadNotifs',
                 style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),
               ),
-              child: Icon(Icons.notifications_none_outlined, color: iconColor, size: 22),
+              child: Icon(Icons.notifications_outlined, color: iconColor, size: 22),
             ),
             onPressed: () {
               Navigator.push(
@@ -112,6 +115,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
       if (showCart) {
         actions.add(
           IconButton(
+            tooltip: 'Shopping Cart',
             icon: Badge(
               isLabelVisible: cartCount > 0,
               backgroundColor: AppColors.cancelled,
@@ -166,28 +170,53 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           : null,
       leading: leadingWidget,
       centerTitle: true,
-      title: SizedBox(
-        height: 38,
-        child: Image.asset(
-          logoAsset,
-          fit: BoxFit.contain,
-          errorBuilder: (_, __, ___) => Row(
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.gold, width: 1.1),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.eco, color: iconColor, size: 22),
-              const SizedBox(width: 6),
               Text(
                 'THULIRVA',
                 style: TextStyle(
-                  color: iconColor,
-                  fontSize: 18,
+                  color: textColor,
+                  fontSize: 15.5,
                   fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
+                  letterSpacing: 0.8,
+                  height: 1.1,
+                ),
+              ),
+              Text(
+                'ROOTED IN NATURE',
+                style: TextStyle(
+                  color: subColor,
+                  fontSize: 8,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 1.3,
                 ),
               ),
             ],
           ),
-        ),
+        ],
       ),
       actions: actions,
     );

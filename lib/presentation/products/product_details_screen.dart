@@ -60,6 +60,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             },
           ),
           IconButton(
+            tooltip: 'Share Product',
             icon: const Icon(Icons.share_outlined, color: AppColors.forestGreen),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -75,6 +76,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             builder: (context, ref, _) {
               final cartCount = ref.watch(cartProvider).totalItemCount;
               return IconButton(
+                tooltip: 'Shopping Cart',
                 icon: Badge(
                   isLabelVisible: cartCount > 0,
                   backgroundColor: AppColors.cancelled,
@@ -103,15 +105,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Large Product Image Showcase (Standardized & never cropped)
-                  Container(
-                    height: 280,
-                    width: double.infinity,
-                    color: const Color(0xFFFAF8EF),
+                  // Product Image Showcase (Responsive & never cropped)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 280),
                     child: ProductImageFrame.forProduct(
                       product: p,
-                      aspectRatio: 16 / 10,
+                      aspectRatio: 4 / 3,
                       fit: BoxFit.contain,
+                      padding: const EdgeInsets.all(12),
                       backgroundColor: const Color(0xFFFAF8EF),
                       borderRadius: BorderRadius.zero,
                     ),
@@ -287,7 +288,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text('🌱 ', style: TextStyle(fontSize: 13)),
+                                    const Padding(
+                                      padding: EdgeInsets.only(top: 2, right: 8),
+                                      child: Icon(Icons.eco_rounded, size: 15, color: AppColors.forestGreen),
+                                    ),
                                     Expanded(
                                       child: Text(
                                         h,
@@ -403,14 +407,22 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 ),
                               ),
                               if (p.refundPolicy != null && p.refundPolicy!['window_hours'] != null) ...[
-                                const SizedBox(height: 4),
-                                Text(
-                                  '⏱ Claim window: within ${p.refundPolicy!['window_hours']} hours of delivery',
-                                  style: const TextStyle(
-                                    fontSize: 11,
-                                    fontWeight: FontWeight.w600,
-                                    color: Color(0xFF15803D),
-                                  ),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF15803D)),
+                                    const SizedBox(width: 5),
+                                    Expanded(
+                                      child: Text(
+                                        'Claim window: within ${p.refundPolicy!['window_hours']} hours of delivery',
+                                        style: const TextStyle(
+                                          fontSize: 11.5,
+                                          fontWeight: FontWeight.w600,
+                                          color: Color(0xFF15803D),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ],
                             ],

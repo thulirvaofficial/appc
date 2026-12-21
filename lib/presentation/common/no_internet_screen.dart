@@ -106,24 +106,33 @@ class _NoInternetScreenState extends ConsumerState<NoInternetScreen> {
                       children: [
                         // Perfectly Centered Circular Emblem & Brand Logo (Matches Reference Artwork Exactly)
                         Center(
-                          child: Image.asset(
-                            'assets/images/thulirva_brand_logo_white.png',
-                            height: 38,
-                            fit: BoxFit.contain,
-                            errorBuilder: (_, __, ___) => const Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  '🌿 THULIRVA',
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w900,
-                                    fontSize: 18,
-                                    letterSpacing: 1.2,
-                                  ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: AppColors.gold, width: 1.1),
                                 ),
-                              ],
-                            ),
+                                child: ClipOval(
+                                  child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              const Text(
+                                'THULIRVA',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
+                                  letterSpacing: 1.0,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
 

@@ -163,7 +163,7 @@ class _NotificationPermissionModalState extends State<NotificationPermissionModa
                 _buildFeatureRow(
                   icon: Icons.alarm_on_outlined,
                   title: '5:30 AM Morning Dispatch',
-                  desc: 'Confirmation when fresh A2 milk arrives at your doorstep before sunrise.',
+                  desc: 'Confirmation when fresh cow milk arrives at your doorstep before sunrise.',
                 ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
