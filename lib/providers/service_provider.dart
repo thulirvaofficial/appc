@@ -11,11 +11,11 @@ extension ThulirvaServiceX on ThulirvaService {
       this == ThulirvaService.meatSeafood ? 'meat_seafood' : 'daily_essentials';
 
   String get title =>
-      this == ThulirvaService.meatSeafood ? 'Meat & Seafood' : 'Daily Essentials';
+      this == ThulirvaService.meatSeafood ? 'Kari & Catch' : 'Thulirva';
 
   String get subtitle => this == ThulirvaService.meatSeafood
-      ? 'Fresh Cuts • Pre-Order'
-      : 'Milk, Eggs & Groceries';
+      ? 'Meat & Seafood • Pre-Order'
+      : 'Dairy & Agro Essentials';
 
   String get logoAsset => this == ThulirvaService.meatSeafood
       ? 'assets/images/meat_seafood_logo.png'
