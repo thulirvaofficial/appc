@@ -80,6 +80,14 @@ class StorageService {
     return _prefs?.getString(_keyPushToken);
   }
 
+  static String? getString(String key) {
+    return _prefs?.getString(key);
+  }
+
+  static Future<void> setString(String key, String value) async {
+    await _prefs?.setString(key, value);
+  }
+
   // First Welcome Notification Flag
   static bool hasReceivedFirstWelcome() {
     return _prefs?.getBool(_keyFirstWelcome) ?? false;

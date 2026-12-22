@@ -17,6 +17,7 @@ import '../../providers/coupon_provider.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../providers/service_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../../providers/business_config_provider.dart';
@@ -35,6 +36,7 @@ import '../widgets/product_card.dart';
 import 'widgets/home_category_card.dart';
 import 'widgets/promo_banner.dart';
 import 'widgets/announcement_carousel.dart';
+import 'widgets/service_switcher_bar.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   final VoidCallback? onOpenDrawer;
@@ -114,6 +116,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     final subState = ref.watch(subscriptionProvider);
     final couponState = ref.watch(couponProvider);
     final businessConfig = ref.watch(businessConfigProvider);
+    final activeService = ref.watch(activeServiceProvider);
     final cartCount = cartState.totalItemCount;
 
     final selectedAddr = addressState.selectedAddress;
@@ -204,18 +207,18 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                     ),
                                     child: ClipOval(
                                       child: Image.asset(
-                                        'assets/images/logo.png',
+                                        activeService.logoAsset,
                                         fit: BoxFit.contain,
                                         filterQuality: FilterQuality.high,
                                       ),
                                     ),
                                   ),
                                   const SizedBox(width: 9),
-                                  const Column(
+                                  Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Text(
+                                      const Text(
                                         'THULIRVA',
                                         style: TextStyle(
                                           color: Colors.white,
@@ -226,12 +229,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                         ),
                                       ),
                                       Text(
-                                        'ROOTED IN NATURE',
-                                        style: TextStyle(
-                                          color: Color(0xFFC8DBBF),
+                                        activeService == ThulirvaService.meatSeafood
+                                            ? 'MEAT & SEAFOOD'
+                                            : 'DAILY ESSENTIALS',
+                                        style: const TextStyle(
+                                          color: AppColors.gold,
                                           fontWeight: FontWeight.w600,
-                                          fontSize: 8.5,
-                                          letterSpacing: 1.4,
+                                          fontSize: 9.5,
+                                          letterSpacing: 1.0,
                                         ),
                                       ),
                                     ],
@@ -329,7 +334,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       // Search Bar: Premium Pill Shape with Focus Halo Animation
                       CustomerSearchBar(
                         controller: _searchController,
-                        hintText: 'Search fresh milk, paneer, ghee...',
+                        hintText: activeService == ThulirvaService.meatSeafood
+                            ? 'Search chicken, mutton, fish, prawns...'
+                            : 'Search fresh milk, eggs, paneer, ghee...',
                         onChanged: (val) {
                           setState(() {
                             _searchQuery = val.trim();
@@ -370,6 +377,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 ),
               ),
             ),
+
+                // Horizontal Swiggy-Inspired Service Switcher (Daily Essentials vs Meat & Seafood)
+                ServiceSwitcherBar(
+                  dailyCartCount: activeService == ThulirvaService.dailyEssentials ? cartCount : 0,
+                  meatCartCount: activeService == ThulirvaService.meatSeafood ? cartCount : 0,
+                ),
 
                 // Coming Soon / Unserviceable Area Banner
                 if (isUnserviceable)

@@ -99,14 +99,14 @@ class SubscriptionPlanModel {
     this.startDateConfig,
     this.scheduleConfig,
     this.pricingConfig,
-  })  : productName = productName ?? name ?? 'Farm Fresh Product',
+  })  : productName = productName ?? name ?? 'Fresh Product',
         deliveriesCount = deliveriesCount ?? durationDays;
 
   factory SubscriptionPlanModel.fromJson(Map<String, dynamic> json) {
     return SubscriptionPlanModel(
       id: json['id'] ?? 0,
       productId: json['product_id'],
-      productName: json['product_name'] ?? json['name'] ?? 'Farm Fresh Product',
+      productName: json['product_name'] ?? json['name'] ?? 'Fresh Product',
       productImage: json['product_image'] ?? json['image'],
       timePeriod: json['time_period'] ?? 'Daily Morning (30 Days)',
       frequency: json['frequency'] ?? 'Daily',

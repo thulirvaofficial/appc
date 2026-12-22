@@ -87,6 +87,10 @@ class ProductModel {
   final String certification;
   final String? seoTitle;
   final String? seoDescription;
+  final String serviceType;
+  final List<String> cutOptions;
+  final List<String> cleaningOptions;
+  final bool preorderOnly;
 
   ProductModel({
     required this.id,
@@ -117,6 +121,10 @@ class ProductModel {
     this.certification = '',
     this.seoTitle,
     this.seoDescription,
+    this.serviceType = 'daily_essentials',
+    this.cutOptions = const [],
+    this.cleaningOptions = const [],
+    this.preorderOnly = false,
   });
 
   ProductVariantModel? get defaultVariant {
@@ -201,6 +209,10 @@ class ProductModel {
       certification: (json['certification'] ?? '').toString(),
       seoTitle: json['seo_title']?.toString(),
       seoDescription: json['seo_description']?.toString(),
+      serviceType: (json['service_type'] ?? 'daily_essentials').toString(),
+      cutOptions: (json['cut_options'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      cleaningOptions: (json['cleaning_options'] as List?)?.map((e) => e.toString()).toList() ?? const [],
+      preorderOnly: json['preorder_only'] == true,
     );
   }
 

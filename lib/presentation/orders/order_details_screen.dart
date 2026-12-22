@@ -578,7 +578,7 @@ class _OrderDetailsScreenState extends ConsumerState<OrderDetailsScreen> {
                   Text('Items in Order (${order.items.length})', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppColors.forestGreen)),
                   const SizedBox(height: 12),
                   if (order.items.isEmpty)
-                    const Text('Farm fresh dairy products pack', style: TextStyle(color: AppColors.textLight))
+                    const Text('Fresh products pack', style: TextStyle(color: AppColors.textLight))
                   else
                     ...order.items.map((i) {
                       final name = (i is Map) ? (i['name'] ?? i['product_name'] ?? 'Dairy Product') : i.toString();

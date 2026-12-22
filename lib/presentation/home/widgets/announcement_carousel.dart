@@ -48,7 +48,7 @@ class _AnnouncementCarouselState extends State<AnnouncementCarousel> {
           'bg_color': fb.bannerBgColor,
           'image_url': fb.bannerImageUrl,
           'badge_text': 'DELIVERY LAUNCH',
-          'cta_text': 'Shop Farm Fresh',
+          'cta_text': 'Shop Fresh',
         }
       ];
     }

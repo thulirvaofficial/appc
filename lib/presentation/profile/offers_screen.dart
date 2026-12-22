@@ -64,7 +64,7 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
       CouponModel(
         id: 1,
         code: 'THULIRVA10',
-        description: 'Get 10% instant discount on all pure farm fresh milk & dairy orders.',
+        description: 'Get 10% instant discount on all pure fresh milk & dairy orders.',
         discountType: 'percent',
         discountValue: 10,
         minOrder: 199,

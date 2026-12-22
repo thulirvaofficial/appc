@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/api_endpoints.dart';
 import '../data/models/category_model.dart';
 import 'api_provider.dart';
+import 'service_provider.dart';
 
 class CategoryState {
   final List<CategoryModel> categories;
@@ -37,6 +38,9 @@ class CategoryNotifier extends StateNotifier<CategoryState> {
   final Ref ref;
 
   CategoryNotifier(this.ref) : super(CategoryState(isLoading: true)) {
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) fetchCategories();
+    });
     fetchCategories();
   }
 
@@ -44,7 +48,8 @@ class CategoryNotifier extends StateNotifier<CategoryState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final api = ref.read(apiClientProvider);
-      final res = await api.get(ApiEndpoints.categories);
+      final svc = ref.read(activeServiceProvider).apiValue;
+      final res = await api.get(ApiEndpoints.categories, queryParameters: {'service_type': svc});
       final data = res.data;
 
       if (data is Map && data['success'] == true && data['categories'] != null) {

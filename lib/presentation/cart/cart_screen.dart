@@ -221,7 +221,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
   // Cart Item Card matching media_1793884250757_c2c74722.jpg reference
   Widget _buildCartItemCard(CartItemModel item, CartNotifier notifier) {
     final prod = item.product;
-    final displayName = prod.name.trim().isNotEmpty ? prod.name : 'Farm Fresh Item';
+    final displayName = prod.name.trim().isNotEmpty ? prod.name : 'Fresh Item';
     final variantText = (item.selectedVariant != null && item.selectedVariant!.isNotEmpty)
         ? item.selectedVariant!
         : (prod.weight.isNotEmpty ? prod.weight : 'Standard');
@@ -231,8 +231,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
         : (displayName.toLowerCase().contains('ghee')
             ? 'Traditional Bilona, pure & aromatic'
             : (displayName.toLowerCase().contains('milk')
-                ? 'Farm fresh A2 cow milk, chilled & pure'
-                : '100% natural, farm fresh'));
+                ? 'Fresh cow milk, chilled & pure'
+                : '100% natural, fresh'));
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -756,7 +756,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
             ),
             const SizedBox(height: 6),
             const Text(
-              'Add farm fresh cow milk, bilona ghee, paneer, and groceries to your cart.',
+              'Add fresh cow milk, bilona ghee, paneer, and groceries to your cart.',
               textAlign: TextAlign.center,
               style: TextStyle(color: Color(0xFF6E8072), fontSize: 13),
             ),

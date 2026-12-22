@@ -5,6 +5,7 @@ import '../data/models/cart_item_model.dart';
 import '../data/models/product_model.dart';
 import 'api_provider.dart';
 import 'business_config_provider.dart';
+import 'service_provider.dart';
 import 'settings_provider.dart';
 
 class CartState {
@@ -112,6 +113,19 @@ class CartNotifier extends StateNotifier<CartState> {
         state = state.copyWith(isPickupOnly: next.isPickupOnly);
       }
     });
+
+    // Listen to active service switch (Daily Essentials vs Meat & Seafood)
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) {
+        _loadCart();
+      }
+    });
+  }
+
+  String _scopedCartKey(String? userId) {
+    final svc = ref.read(activeServiceProvider).apiValue;
+    final uid = userId ?? _getCurrentUserId() ?? 'guest';
+    return '${uid}_$svc';
   }
 
   String? _getCurrentUserId() {
@@ -120,8 +134,16 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 
   void _loadCart({String? userId}) {
-    final effectiveUid = userId ?? _getCurrentUserId();
-    final saved = StorageService.getCart(userId: effectiveUid);
+    final scopedUid = _scopedCartKey(userId);
+    var saved = StorageService.getCart(userId: scopedUid);
+    // Migrate legacy un-scoped cart into daily_essentials once
+    if (saved.isEmpty && ref.read(activeServiceProvider) == ThulirvaService.dailyEssentials) {
+      final legacy = StorageService.getCart(userId: userId ?? _getCurrentUserId());
+      if (legacy.isNotEmpty) {
+        saved = legacy;
+        StorageService.saveCart(legacy.map((e) => Map<String, dynamic>.from(e as Map)).toList(), userId: scopedUid);
+      }
+    }
     if (saved.isNotEmpty) {
       try {
         final list = saved.map((e) {
@@ -136,8 +158,7 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 
   void _saveCart() {
-    final uid = _getCurrentUserId();
-    StorageService.saveCart(state.items.map((i) => i.toJson()).toList(), userId: uid);
+    StorageService.saveCart(state.items.map((i) => i.toJson()).toList(), userId: _scopedCartKey(null));
   }
 
   void loadUserCart(String? userId) {
@@ -145,8 +166,7 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 
   void clearCart() {
-    final uid = _getCurrentUserId();
-    StorageService.deleteCart(userId: uid);
+    StorageService.deleteCart(userId: _scopedCartKey(null));
     state = state.copyWith(
       items: const [],
       discountAmount: 0.0,

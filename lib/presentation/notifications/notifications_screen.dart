@@ -378,7 +378,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           ),
                           const SizedBox(height: 6),
                           const Text(
-                            "No new notifications right now. We'll alert you when your order status updates or new farm fresh items arrive.",
+                            "No new notifications right now. We'll alert you when your order status updates or new fresh items arrive.",
                             textAlign: TextAlign.center,
                             style: TextStyle(color: Color(0xFF6E8072), fontSize: 13),
                           ),

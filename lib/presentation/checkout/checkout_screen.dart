@@ -18,6 +18,7 @@ import '../../providers/settings_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../../providers/business_config_provider.dart';
 import '../../providers/rewards_provider.dart';
+import '../../providers/service_provider.dart';
 import '../profile/addresses_screen.dart';
 import '../subscriptions/subscriptions_screen.dart';
 import '../widgets/thulirva_button.dart';
@@ -61,6 +62,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _selectedDeliverySlotName = 'Morning Delivery';
   String _selectedDeliverySlotTime = '06:00 AM – 07:00 AM';
   String _selectedDeliverySlotDisplay = 'Morning Delivery (06:00 AM – 07:00 AM)';
+  String? _selectedDeliveryDateStr;
   List<Map<String, dynamic>> _availableDeliverySlots = [];
 
   final TextEditingController _utrController = TextEditingController();
@@ -134,23 +136,53 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       }
 
       try {
-        final slotRes = await api.get('/api/delivery-slots');
-        if (mounted && slotRes.data is Map && slotRes.data['success'] == true) {
-          final data = slotRes.data as Map<String, dynamic>;
-          setState(() {
-            _deliveryTimeSelectionEnabled = data['enabled'] != false;
-            _deliveryMode = data['mode']?.toString() ?? 'standard';
-            final rawSlots = data['slots'] as List<dynamic>? ?? [];
-            if (rawSlots.isNotEmpty) {
-              _availableDeliverySlots = rawSlots.map((s) => Map<String, dynamic>.from(s as Map)).toList();
-              final defaultId = data['default_slot_id']?.toString() ?? _availableDeliverySlots.first['id']?.toString() ?? 'morning';
-              final match = _availableDeliverySlots.firstWhere((s) => s['id']?.toString() == defaultId, orElse: () => _availableDeliverySlots.first);
-              _selectedDeliverySlotId = match['id']?.toString() ?? 'morning';
-              _selectedDeliverySlotName = match['name']?.toString() ?? 'Morning Delivery';
-              _selectedDeliverySlotTime = '${match['start_time']} – ${match['end_time']}';
-              _selectedDeliverySlotDisplay = match['display_text']?.toString() ?? '$_selectedDeliverySlotName ($_selectedDeliverySlotTime)';
-            }
-          });
+        final activeSvc = ref.read(activeServiceProvider);
+        if (activeSvc == ThulirvaService.meatSeafood) {
+          final meatRes = await api.get('/api/meat/config');
+          if (mounted && meatRes.data is Map && meatRes.data['success'] == true) {
+            final mData = meatRes.data as Map<String, dynamic>;
+            final rawSlots = mData['slots'] as List<dynamic>? ?? [];
+            final availDates = (mData['available_dates'] as List<dynamic>? ?? []).map((e) => e.toString()).toList();
+            setState(() {
+              _deliveryTimeSelectionEnabled = true;
+              _deliveryMode = 'meat_preorder';
+              if (availDates.isNotEmpty) {
+                _selectedDeliveryDateStr = mData['selected_date']?.toString() ?? availDates.first;
+              }
+              if (rawSlots.isNotEmpty) {
+                _availableDeliverySlots = rawSlots.map((s) {
+                  final map = Map<String, dynamic>.from(s as Map);
+                  map['name'] = map['slot_label'] ?? 'Pre-Order Slot';
+                  map['display_text'] = '${map['slot_label']} (${map['remaining_capacity'] ?? 0} left)';
+                  return map;
+                }).toList();
+                final firstOpen = _availableDeliverySlots.firstWhere((s) => s['is_full'] != true, orElse: () => _availableDeliverySlots.first);
+                _selectedDeliverySlotId = firstOpen['id']?.toString() ?? '1';
+                _selectedDeliverySlotName = firstOpen['name']?.toString() ?? 'Morning Slot';
+                _selectedDeliverySlotTime = '${firstOpen['start_time']} – ${firstOpen['end_time']}';
+                _selectedDeliverySlotDisplay = firstOpen['display_text']?.toString() ?? _selectedDeliverySlotName;
+              }
+            });
+          }
+        } else {
+          final slotRes = await api.get('/api/delivery-slots');
+          if (mounted && slotRes.data is Map && slotRes.data['success'] == true) {
+            final data = slotRes.data as Map<String, dynamic>;
+            setState(() {
+              _deliveryTimeSelectionEnabled = data['enabled'] != false;
+              _deliveryMode = data['mode']?.toString() ?? 'standard';
+              final rawSlots = data['slots'] as List<dynamic>? ?? [];
+              if (rawSlots.isNotEmpty) {
+                _availableDeliverySlots = rawSlots.map((s) => Map<String, dynamic>.from(s as Map)).toList();
+                final defaultId = data['default_slot_id']?.toString() ?? _availableDeliverySlots.first['id']?.toString() ?? 'morning';
+                final match = _availableDeliverySlots.firstWhere((s) => s['id']?.toString() == defaultId, orElse: () => _availableDeliverySlots.first);
+                _selectedDeliverySlotId = match['id']?.toString() ?? 'morning';
+                _selectedDeliverySlotName = match['name']?.toString() ?? 'Morning Delivery';
+                _selectedDeliverySlotTime = '${match['start_time']} – ${match['end_time']}';
+                _selectedDeliverySlotDisplay = match['display_text']?.toString() ?? '$_selectedDeliverySlotName ($_selectedDeliverySlotTime)';
+              }
+            });
+          }
         }
       } catch (_) {}
     } catch (_) {}
@@ -639,6 +671,12 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       'payment_proof': isCod ? null : _paymentProofBase64,
       'payment_status': isCod ? 'PENDING' : 'Verification Pending',
       'order_status': 'pending',
+      'service_type': ref.read(activeServiceProvider).apiValue,
+      if (ref.read(activeServiceProvider) == ThulirvaService.meatSeafood) ...{
+        'scheduled_delivery_date': _selectedDeliveryDateStr,
+        'scheduled_slot_id': int.tryParse(_selectedDeliverySlotId) ?? 1,
+        'scheduled_slot_label': _selectedDeliverySlotName,
+      },
     };
 
     final order = await ref.read(orderProvider.notifier).placeOrder(payload);

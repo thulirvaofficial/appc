@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/api_endpoints.dart';
 import '../data/models/product_model.dart';
 import 'api_provider.dart';
+import 'service_provider.dart';
 
 class ProductState {
   final List<ProductModel> allProducts;
@@ -87,6 +88,12 @@ class ProductNotifier extends StateNotifier<ProductState> {
   final Ref ref;
 
   ProductNotifier(this.ref) : super(ProductState(allProducts: const [], isLoading: true)) {
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) {
+        state = state.copyWith(selectedCategory: 'All');
+        fetchProducts();
+      }
+    });
     fetchProducts();
   }
 
@@ -94,7 +101,8 @@ class ProductNotifier extends StateNotifier<ProductState> {
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final api = ref.read(apiClientProvider);
-      final res = await api.get(ApiEndpoints.products);
+      final svc = ref.read(activeServiceProvider).apiValue;
+      final res = await api.get(ApiEndpoints.products, queryParameters: {'service_type': svc});
       final data = res.data;
 
       List<ProductModel> fetched = [];

@@ -65,7 +65,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
-                  content: Text('Sharing THULIRVA farm fresh product...'),
+                  content: Text('Sharing THULIRVA fresh product...'),
                   duration: Duration(seconds: 1),
                   behavior: SnackBarBehavior.floating,
                 ),
@@ -266,7 +266,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             children: [
                               _buildFeatureBadge('🌿', '100% Natural'),
                               _buildFeatureBadge('🛡️', 'No Preservatives'),
-                              _buildFeatureBadge('🐄', 'Farm Fresh'),
+                              _buildFeatureBadge('🐄', 'Fresh'),
                             ],
                           ),
                           const SizedBox(height: 24),
