@@ -141,11 +141,10 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                       Text(
                         'THULIRVA',
                         style: TextStyle(
-                          fontFamily: 'serif',
                           fontSize: 17,
-                          fontWeight: FontWeight.w900,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.forestGreen,
-                          letterSpacing: 1.8,
+                          letterSpacing: 1.4,
                         ),
                       ),
                       Text(

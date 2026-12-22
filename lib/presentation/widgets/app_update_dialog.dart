@@ -112,7 +112,6 @@ class AppUpdateDialog extends ConsumerWidget {
                         color: Colors.white,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        fontFamily: 'Playfair Display',
                       ),
                     ),
                   ],
