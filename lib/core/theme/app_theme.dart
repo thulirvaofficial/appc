@@ -8,7 +8,7 @@ import '../constants/app_typography.dart';
 class AppTheme {
   static ThemeData get lightTheme {
     final fallback = [GoogleFonts.notoSansTamil().fontFamily ?? 'Noto Sans Tamil'];
-    final baseTextTheme = GoogleFonts.plusJakartaSansTextTheme().apply(
+    final baseTextTheme = GoogleFonts.manropeTextTheme().apply(
       fontFamilyFallback: fallback,
     );
     return ThemeData(
@@ -16,7 +16,7 @@ class AppTheme {
       brightness: Brightness.light,
       primaryColor: AppColors.forestGreen,
       scaffoldBackgroundColor: AppColors.lightCream,
-      fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+      fontFamily: GoogleFonts.manrope().fontFamily,
       fontFamilyFallback: fallback,
       textTheme: baseTextTheme,
       colorScheme: const ColorScheme.light(
