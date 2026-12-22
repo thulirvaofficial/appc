@@ -13,6 +13,9 @@ class ServiceableAreaModel {
   final double deliveryCharge;
   final double minimumOrderAmount;
   final String estimatedDeliveryTime;
+  final bool thulirvaEnabled;
+  final bool kcEnabled;
+  final String serviceStatus;
 
   const ServiceableAreaModel({
     required this.id,
@@ -29,6 +32,9 @@ class ServiceableAreaModel {
     this.deliveryCharge = 0.0,
     this.minimumOrderAmount = 0.0,
     this.estimatedDeliveryTime = '30-45 minutes',
+    this.thulirvaEnabled = true,
+    this.kcEnabled = false,
+    this.serviceStatus = 'active',
   });
 
   factory ServiceableAreaModel.fromJson(Map<String, dynamic> json) {
@@ -49,6 +55,9 @@ class ServiceableAreaModel {
       minimumOrderAmount: (json['minimum_order_amount'] != null ? double.tryParse(json['minimum_order_amount'].toString()) : null) ??
           (json['minimumOrderAmount'] != null ? double.tryParse(json['minimumOrderAmount'].toString()) : null) ?? 0.0,
       estimatedDeliveryTime: json['estimated_delivery_time'] ?? json['estimatedDeliveryTime'] ?? '30-45 minutes',
+      thulirvaEnabled: json['thulirva_enabled'] ?? true,
+      kcEnabled: json['kc_enabled'] ?? false,
+      serviceStatus: (json['service_status'] ?? json['status'] ?? 'active').toString(),
     );
   }
 
@@ -78,6 +87,8 @@ class ServiceabilityCheckResult {
   final String message;
   final ServiceableAreaModel? area;
   final String? matchType;
+  final String availabilityMode;
+  final Map<String, dynamic> services;
 
   const ServiceabilityCheckResult({
     required this.success,
@@ -85,14 +96,25 @@ class ServiceabilityCheckResult {
     required this.message,
     this.area,
     this.matchType,
+    this.availabilityMode = 'none',
+    this.services = const {},
   });
 
+  bool get isThulirvaAvailable =>
+      (services['daily_essentials'] is Map && services['daily_essentials']['available'] == true);
+
+  bool get isKcAvailable =>
+      (services['meat_seafood'] is Map && services['meat_seafood']['available'] == true);
+
   factory ServiceabilityCheckResult.fromJson(Map<String, dynamic> json) {
+    final rawServices = json['services'];
     return ServiceabilityCheckResult(
       success: json['success'] == true,
       serviceable: json['serviceable'] == true,
       message: json['message'] ?? (json['serviceable'] == true ? 'Available for Delivery' : 'Coming Soon'),
       matchType: json['matchType'],
+      availabilityMode: (json['availability_mode'] ?? (json['serviceable'] == true ? 'thulirva_only' : 'none')).toString(),
+      services: rawServices is Map ? Map<String, dynamic>.from(rawServices) : const {},
       area: json['area'] != null ? ServiceableAreaModel.fromJson(json['area'] as Map<String, dynamic>) : null,
     );
   }

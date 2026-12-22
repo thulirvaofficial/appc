@@ -109,12 +109,12 @@ class ProductNotifier extends StateNotifier<ProductState> {
       if (data is Map && data['success'] == true && data['products'] != null) {
         fetched = (data['products'] as List)
             .map((p) => ProductModel.fromJson(p as Map<String, dynamic>))
-            .where((p) => p.status.toLowerCase() == 'active')
+            .where((p) => p.status.toLowerCase() == 'active' && p.serviceType.toLowerCase() == svc)
             .toList();
       } else if (data is List) {
         fetched = data
             .map((p) => ProductModel.fromJson(p as Map<String, dynamic>))
-            .where((p) => p.status.toLowerCase() == 'active')
+            .where((p) => p.status.toLowerCase() == 'active' && p.serviceType.toLowerCase() == svc)
             .toList();
       }
 
