@@ -9,6 +9,7 @@ import '../data/models/serviceable_area_model.dart';
 import 'address_provider.dart';
 import 'api_provider.dart';
 import 'auth_provider.dart';
+import 'service_provider.dart';
 
 class LocationPickerState {
   final LatLng currentCenter;
@@ -178,14 +179,16 @@ class LocationPickerNotifier extends StateNotifier<LocationPickerState> {
       );
     }
 
-    // 2. Serviceability Check against Central Backend Database
+    // 2. Serviceability Check against Central Backend Database (Service-Aware: Thulirva vs Kari & Catch)
     try {
+      final activeSvc = ref.read(activeServiceProvider).apiValue;
       final checkRes = await api.post(
         ApiEndpoints.checkServiceability,
         data: {
           'latitude': center.latitude,
           'longitude': center.longitude,
           'pincode': state.pincode,
+          'service_type': activeSvc,
         },
       );
 
@@ -194,21 +197,26 @@ class LocationPickerNotifier extends StateNotifier<LocationPickerState> {
 
       final cData = checkRes.data;
       if (cData != null && cData['success'] == true) {
-        final isServ = cData['serviceable'] == true;
+        final svcMap = cData['services'] is Map ? cData['services'][activeSvc] : null;
+        final isServ = (svcMap is Map ? svcMap['available'] == true : cData['serviceable'] == true);
         final areaJson = cData['area'];
         final matched = areaJson != null ? ServiceableAreaModel.fromJson(areaJson) : null;
 
         state = state.copyWith(
           isChecking: false,
           isServiceable: isServ,
-          serviceabilityMessage: cData['message'] ?? (isServ ? 'Available for Delivery' : 'Coming Soon'),
+          serviceabilityMessage: isServ
+              ? 'Delivery Available at Your Location'
+              : ((svcMap is Map && svcMap['reason'] != null)
+                  ? svcMap['reason'].toString()
+                  : (cData['message'] ?? "Sorry, We Currently Don't Deliver to This Location")),
           matchedArea: matched,
         );
       } else {
         state = state.copyWith(
           isChecking: false,
           isServiceable: false,
-          serviceabilityMessage: "Sorry! Thulirva is not available in your area yet. We're working hard to bring fresh dairy products to your doorstep.",
+          serviceabilityMessage: "Sorry, We Currently Don't Deliver to This Location",
           matchedArea: null,
         );
       }

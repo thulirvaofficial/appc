@@ -414,6 +414,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       String? backendMessage;
       try {
         final api = ref.read(apiClientProvider);
+        final activeSvc = ref.read(activeServiceProvider).apiValue;
         final checkRes = await api.post(
           ApiEndpoints.checkServiceability,
           data: {
@@ -422,6 +423,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             'pincode': selectedAddr.pincode,
             'area_name': selectedAddr.area,
             'address': selectedAddr.address,
+            'service_type': activeSvc,
           },
         );
         if (checkRes.data != null && checkRes.data['serviceable'] == true) {
