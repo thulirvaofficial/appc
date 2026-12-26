@@ -66,9 +66,6 @@ class CategoryNotifier extends StateNotifier<CategoryState> {
             CachedNetworkImage.evictFromCache(oldCat.mobileImageUrl);
           }
         }
-        PaintingBinding.instance.imageCache.clear();
-        PaintingBinding.instance.imageCache.clearLiveImages();
-
         state = state.copyWith(categories: list, isLoading: false);
       } else if (data is List) {
         final list = data
@@ -83,9 +80,6 @@ class CategoryNotifier extends StateNotifier<CategoryState> {
             CachedNetworkImage.evictFromCache(oldCat.mobileImageUrl);
           }
         }
-        PaintingBinding.instance.imageCache.clear();
-        PaintingBinding.instance.imageCache.clearLiveImages();
-
         state = state.copyWith(categories: list, isLoading: false);
       } else {
         state = state.copyWith(

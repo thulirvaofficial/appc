@@ -56,6 +56,7 @@ class CartState {
     double? discountAmount,
     String? appliedCouponCode,
     String? couponMessage,
+    bool clearCoupon = false,
     bool? isApplyingCoupon,
     bool? isPickupOnly,
     double? fixedDeliveryCharge,
@@ -66,9 +67,9 @@ class CartState {
   }) {
     return CartState(
       items: items ?? this.items,
-      discountAmount: discountAmount ?? this.discountAmount,
-      appliedCouponCode: appliedCouponCode ?? this.appliedCouponCode,
-      couponMessage: couponMessage ?? this.couponMessage,
+      discountAmount: clearCoupon ? 0.0 : (discountAmount ?? this.discountAmount),
+      appliedCouponCode: clearCoupon ? null : (appliedCouponCode ?? this.appliedCouponCode),
+      couponMessage: clearCoupon ? null : (couponMessage ?? this.couponMessage),
       isApplyingCoupon: isApplyingCoupon ?? this.isApplyingCoupon,
       isPickupOnly: isPickupOnly ?? this.isPickupOnly,
       fixedDeliveryCharge: fixedDeliveryCharge ?? this.fixedDeliveryCharge,
@@ -117,6 +118,7 @@ class CartNotifier extends StateNotifier<CartState> {
     // Listen to active service switch (Daily Essentials vs Meat & Seafood)
     ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
       if (prev != next) {
+        state = state.copyWith(clearCoupon: true, tipAmount: 0.0, isCustomTip: false);
         _loadCart();
       }
     });
@@ -169,9 +171,8 @@ class CartNotifier extends StateNotifier<CartState> {
     StorageService.deleteCart(userId: _scopedCartKey(null));
     state = state.copyWith(
       items: const [],
+      clearCoupon: true,
       discountAmount: 0.0,
-      appliedCouponCode: null,
-      couponMessage: null,
       tipAmount: 0.0,
       isCustomTip: false,
     );
@@ -273,6 +274,7 @@ class CartNotifier extends StateNotifier<CartState> {
         'code': code,
         'total': state.subtotal,
         'order_amount': state.subtotal,
+        'service_type': ref.read(activeServiceProvider).apiValue,
       },
     ).then((res) {
       final data = res.data;
@@ -304,6 +306,7 @@ class CartNotifier extends StateNotifier<CartState> {
           'code': clean,
           'total': state.subtotal,
           'order_amount': state.subtotal,
+          'service_type': ref.read(activeServiceProvider).apiValue,
         },
       ).timeout(const Duration(seconds: 10));
 
@@ -319,8 +322,7 @@ class CartNotifier extends StateNotifier<CartState> {
         return true;
       } else {
         state = state.copyWith(
-          discountAmount: 0.0,
-          appliedCouponCode: null,
+          clearCoupon: true,
           couponMessage: data['message'] ?? 'Invalid coupon code',
           isApplyingCoupon: false,
         );
@@ -331,8 +333,7 @@ class CartNotifier extends StateNotifier<CartState> {
           ? 'Network timeout validating coupon. Please try again.'
           : 'Unable to validate coupon with server. Please check connection.';
       state = state.copyWith(
-        discountAmount: 0.0,
-        appliedCouponCode: null,
+        clearCoupon: true,
         couponMessage: errMsg,
         isApplyingCoupon: false,
       );
@@ -345,9 +346,7 @@ class CartNotifier extends StateNotifier<CartState> {
   void removeCoupon() {
     _isCouponOpInProgress = false;
     state = state.copyWith(
-      discountAmount: 0.0,
-      appliedCouponCode: null,
-      couponMessage: null,
+      clearCoupon: true,
       isApplyingCoupon: false,
     );
   }

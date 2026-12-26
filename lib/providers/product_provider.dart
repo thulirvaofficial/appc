@@ -90,7 +90,7 @@ class ProductNotifier extends StateNotifier<ProductState> {
   ProductNotifier(this.ref) : super(ProductState(allProducts: const [], isLoading: true)) {
     ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
       if (prev != next) {
-        state = state.copyWith(selectedCategory: 'All');
+        state = state.copyWith(allProducts: const [], selectedCategory: 'All', isLoading: true, errorMessage: null);
         fetchProducts();
       }
     });

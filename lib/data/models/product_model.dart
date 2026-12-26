@@ -290,12 +290,6 @@ class ProductModel {
   }
 
   String get fullImageUrl {
-    if (image == null || image!.isEmpty) return '';
-    if (image!.startsWith('http://') || image!.startsWith('https://')) {
-      return image!;
-    }
-    final serverRoot = ApiEndpoints.baseUrl.replaceAll('/api', '');
-    final cleanPath = image!.startsWith('/') ? image! : '/$image';
-    return '$serverRoot$cleanPath';
+    return ApiEndpoints.resolveImageUrl(image ?? '');
   }
 }
