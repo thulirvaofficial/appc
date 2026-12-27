@@ -17,12 +17,13 @@ class ServiceSwitcherBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final active = ref.watch(activeServiceProvider);
+    final isKc = active.isKc;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: const BoxDecoration(
-        color: Color(0xFFFAF8EF),
-        border: Border(bottom: BorderSide(color: Color(0xFFEADBBE))),
+      decoration: BoxDecoration(
+        color: isKc ? const Color(0xFF191919) : const Color(0xFFFAF8EF),
+        border: Border(bottom: BorderSide(color: isKc ? const Color(0xFF65512C) : const Color(0xFFEADBBE))),
       ),
       child: Row(
         children: [
@@ -30,6 +31,7 @@ class ServiceSwitcherBar extends ConsumerWidget {
             child: _ServicePill(
               service: ThulirvaService.dailyEssentials,
               isActive: active == ThulirvaService.dailyEssentials,
+              darkBar: isKc,
               cartCount: dailyCartCount,
               onTap: () {
                 ref
@@ -44,6 +46,7 @@ class ServiceSwitcherBar extends ConsumerWidget {
             child: _ServicePill(
               service: ThulirvaService.meatSeafood,
               isActive: active == ThulirvaService.meatSeafood,
+              darkBar: isKc,
               cartCount: meatCartCount,
               onTap: () {
                 ref
@@ -62,18 +65,30 @@ class ServiceSwitcherBar extends ConsumerWidget {
 class _ServicePill extends StatelessWidget {
   final ThulirvaService service;
   final bool isActive;
+  final bool darkBar;
   final int cartCount;
   final VoidCallback onTap;
 
   const _ServicePill({
     required this.service,
     required this.isActive,
+    required this.darkBar,
     required this.cartCount,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final activeBg = service.isKc ? const Color(0xFFD6A85F) : const Color(0xFF173F2D);
+    final activeFg = service.isKc ? const Color(0xFF101010) : Colors.white;
+    final activeSub = service.isKc ? const Color(0xFF2B2111) : const Color(0xFFEADBBE);
+    final inactiveBg = darkBar ? const Color(0xFF222222) : Colors.white;
+    final inactiveFg = darkBar ? const Color(0xFFF8F4E9) : const Color(0xFF173F2D);
+    final inactiveSub = darkBar ? const Color(0xFFBDB8AC) : const Color(0xFF64748B);
+    final borderCol = isActive
+        ? (service.isKc ? const Color(0xFFF8F4E9) : const Color(0xFFC2A649))
+        : (darkBar ? const Color(0xFF65512C) : const Color(0xFFD9CBA8));
+
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(14),
@@ -81,16 +96,13 @@ class _ServicePill extends StatelessWidget {
         duration: const Duration(milliseconds: 200),
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
         decoration: BoxDecoration(
-          color: isActive ? const Color(0xFF173F2D) : Colors.white,
+          color: isActive ? activeBg : inactiveBg,
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: isActive ? const Color(0xFFC2A649) : const Color(0xFFD9CBA8),
-            width: 1.5,
-          ),
+          border: Border.all(color: borderCol, width: 1.4),
           boxShadow: isActive
               ? [
                   BoxShadow(
-                    color: const Color(0xFF173F2D).withValues(alpha: 0.18),
+                    color: (service.isKc ? const Color(0xFFD6A85F) : const Color(0xFF173F2D)).withValues(alpha: 0.22),
                     blurRadius: 10,
                     offset: const Offset(0, 4),
                   )
@@ -104,19 +116,17 @@ class _ServicePill extends StatelessWidget {
               height: 34,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                border: Border.all(color: const Color(0xFFC2A649), width: 1.5),
-                color: const Color(0xFFFAF8EF),
+                border: Border.all(color: service.isKc ? const Color(0xFF65512C) : const Color(0xFFC2A649), width: 1.4),
+                color: Colors.white,
               ),
               child: ClipOval(
                 child: Image.asset(
                   service.logoAsset,
-                  fit: BoxFit.cover,
+                  fit: BoxFit.contain,
                   errorBuilder: (_, __, ___) => Icon(
-                    service == ThulirvaService.meatSeafood
-                        ? Icons.set_meal
-                        : Icons.local_grocery_store,
+                    service.isKc ? Icons.set_meal : Icons.local_grocery_store,
                     size: 18,
-                    color: const Color(0xFF173F2D),
+                    color: service.primaryColor,
                   ),
                 ),
               ),
@@ -133,8 +143,8 @@ class _ServicePill extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: isActive ? Colors.white : const Color(0xFF173F2D),
+                      fontWeight: FontWeight.w800,
+                      color: isActive ? activeFg : inactiveFg,
                     ),
                   ),
                   Text(
@@ -143,9 +153,7 @@ class _ServicePill extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 10,
-                      color: isActive
-                          ? const Color(0xFFEADBBE)
-                          : const Color(0xFF64748B),
+                      color: isActive ? activeSub : inactiveSub,
                     ),
                   ),
                 ],
@@ -155,15 +163,15 @@ class _ServicePill extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD97706),
+                  color: service.isKc && isActive ? const Color(0xFF101010) : const Color(0xFFD97706),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '$cartCount',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: service.isKc && isActive ? const Color(0xFFD6A85F) : Colors.white,
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ),

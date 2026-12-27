@@ -7,6 +7,7 @@ import '../../core/services/cart_notification_service.dart';
 import '../../data/models/product_model.dart';
 import '../../data/models/subscription_model.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/service_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/thulirva_app_bar.dart';
@@ -53,6 +54,71 @@ class _SubscriptionsScreenState extends ConsumerState<SubscriptionsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final activeService = ref.watch(activeServiceProvider);
+    if (activeService.isKc) {
+      return Scaffold(
+        backgroundColor: const Color(0xFF101010),
+        appBar: ThulirvaAppBar(
+          showBack: Navigator.canPop(context),
+          showSearch: false,
+          showNotifications: true,
+          showCart: true,
+        ),
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 96,
+                  height: 96,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: const Color(0xFFD6A85F), width: 2),
+                  ),
+                  child: ClipOval(
+                    child: Image.asset('assets/images/kari_and_catch_logo.png', fit: BoxFit.contain),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                const Text(
+                  'Pre-Order Only Service',
+                  style: TextStyle(color: Color(0xFFF8F4E9), fontSize: 20, fontWeight: FontWeight.w800),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Recurring subscriptions are exclusively for Thulirva Dairy & Agro. Browse Kari & Catch for fresh scheduled cuts and seafood pre-orders.',
+                  style: TextStyle(color: Color(0xFFBDB8AC), fontSize: 13.5, height: 1.45),
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: () {
+                    if (widget.onNavigateToTab != null) {
+                      widget.onNavigateToTab!(0);
+                    } else if (Navigator.canPop(context)) {
+                      Navigator.pop(context);
+                    }
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFD6A85F),
+                    foregroundColor: const Color(0xFF101010),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  ),
+                  child: const Text('Browse Fresh Cuts', style: TextStyle(fontWeight: FontWeight.w800)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
     final subState = ref.watch(subscriptionProvider);
     final subs = subState.subscriptions;
 

@@ -40,24 +40,33 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   @override
   Widget build(BuildContext context) {
     final p = widget.product;
+    final isKc = p.serviceType == 'meat_seafood';
+    final bgColor = isKc ? const Color(0xFF101010) : Colors.white;
+    final headerColor = isKc ? const Color(0xFF191919) : Colors.white;
+    final cardBg = isKc ? const Color(0xFF222222) : AppColors.lightCream;
+    final textPrimary = isKc ? const Color(0xFFF8F4E9) : AppColors.textDark;
+    final textMuted = isKc ? const Color(0xFFBDB8AC) : AppColors.textMid;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final borderClr = isKc ? const Color(0xFF65512C) : AppColors.border;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: bgColor,
       appBar: AppBar(
-        title: Text(p.name, style: AppTypography.displaySmall.copyWith(fontSize: 18)),
-        backgroundColor: Colors.white,
+        iconTheme: IconThemeData(color: textPrimary),
+        title: Text(p.name, style: AppTypography.displaySmall.copyWith(fontSize: 18, color: textPrimary)),
+        backgroundColor: headerColor,
         actions: [
           IconButton(
             icon: Icon(
               _isFavorite ? Icons.favorite : Icons.favorite_border,
-              color: _isFavorite ? AppColors.cancelled : AppColors.forestGreen,
+              color: _isFavorite ? AppColors.cancelled : accent,
             ),
             onPressed: () {
               setState(() => _isFavorite = !_isFavorite);
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
-                  content: Text(_isFavorite ? '❤️ Added to wishlist' : 'Removed from wishlist'),
-                  duration: Duration(seconds: 1),
+                  content: Text(_isFavorite ? 'Added to wishlist' : 'Removed from wishlist'),
+                  duration: const Duration(seconds: 1),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -65,12 +74,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           ),
           IconButton(
             tooltip: 'Share Product',
-            icon: const Icon(Icons.share_outlined, color: AppColors.forestGreen),
+            icon: Icon(Icons.share_outlined, color: accent),
             onPressed: () {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('Sharing THULIRVA fresh product...'),
-                  duration: Duration(seconds: 1),
+                SnackBar(
+                  content: Text(isKc ? 'Sharing Kari & Catch fresh cut...' : 'Sharing THULIRVA fresh product...'),
+                  duration: const Duration(seconds: 1),
                   behavior: SnackBarBehavior.floating,
                 ),
               );
@@ -88,7 +97,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                     '$cartCount',
                     style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700),
                   ),
-                  child: const Icon(Icons.shopping_cart_outlined, color: AppColors.forestGreen),
+                  child: Icon(Icons.shopping_cart_outlined, color: accent),
                 ),
                 onPressed: () {
                   Navigator.push(
@@ -117,7 +126,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       aspectRatio: 4 / 3,
                       fit: BoxFit.contain,
                       padding: const EdgeInsets.all(12),
-                      backgroundColor: const Color(0xFFFAF8EF),
+                      backgroundColor: isKc ? const Color(0xFF191919) : const Color(0xFFFAF8EF),
                       borderRadius: BorderRadius.zero,
                     ),
                   ),
@@ -131,13 +140,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: AppColors.paleGreen,
+                            color: isKc ? const Color(0xFF2A2215) : AppColors.paleGreen,
                             borderRadius: BorderRadius.circular(12),
+                            border: isKc ? Border.all(color: const Color(0xFF65512C)) : null,
                           ),
                           child: Text(
                             p.category.toUpperCase(),
-                            style: const TextStyle(
-                              color: AppColors.forestGreen,
+                            style: TextStyle(
+                              color: accent,
                               fontSize: 11,
                               fontWeight: FontWeight.w800,
                               letterSpacing: 1,
@@ -146,19 +156,20 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ),
                         const SizedBox(height: 10),
 
-                        // Title & Subtitle (Mockup Screen 7)
+                        // Title & Subtitle
                         Text(
                           p.name,
                           style: AppTypography.displayMedium.copyWith(
                             fontSize: 22,
                             fontWeight: FontWeight.w700,
+                            color: textPrimary,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          'Soft, Fresh & Pure',
+                          isKc ? 'Freshly Cut & Hygienically Cleaned' : 'Soft, Fresh & Pure',
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textMuted,
+                            color: textMuted,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                           ),
@@ -172,10 +183,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           children: [
                             Text(
                               '₹${(_selectedVariant?.price ?? p.price).toStringAsFixed(0)}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w800,
-                                color: AppColors.textDark,
+                                color: isKc ? accent : AppColors.textDark,
                               ),
                             ),
                             if ((_selectedVariant?.comparePrice ?? p.comparePrice) != null &&
@@ -183,9 +194,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               const SizedBox(width: 10),
                               Text(
                                 '₹${(_selectedVariant?.comparePrice ?? p.comparePrice)!.toStringAsFixed(0)}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 16,
-                                  color: Color(0xFF8A9A8C),
+                                  color: textMuted,
                                   decoration: TextDecoration.lineThrough,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -195,11 +206,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ),
                         const SizedBox(height: 14),
 
-                        // Dynamic Available Variants Chips (Configured in Backend)
+                        // Dynamic Available Variants Chips
                         if (p.variants.isNotEmpty) ...[
-                          const Text(
+                          Text(
                             'Select Weight / Size:',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: Color(0xFF6E8072)),
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: textMuted),
                           ),
                           const SizedBox(height: 8),
                           Wrap(
@@ -212,15 +223,15 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 label: Text('${v.name} • ₹${v.price.toStringAsFixed(0)}'),
                                 selected: isSel,
                                 onSelected: inStock ? (_) => setState(() => _selectedVariant = v) : null,
-                                selectedColor: AppColors.forestGreen,
-                                backgroundColor: inStock ? Colors.white : const Color(0xFFF3F3F3),
+                                selectedColor: accent,
+                                backgroundColor: inStock ? (isKc ? const Color(0xFF222222) : Colors.white) : (isKc ? const Color(0xFF191919) : const Color(0xFFF3F3F3)),
                                 labelStyle: TextStyle(
-                                  color: isSel ? Colors.white : (inStock ? AppColors.textDark : Colors.grey),
+                                  color: isSel ? (isKc ? const Color(0xFF101010) : Colors.white) : (inStock ? textPrimary : Colors.grey),
                                   fontWeight: isSel ? FontWeight.w700 : FontWeight.w600,
                                   fontSize: 12.5,
                                 ),
                                 side: BorderSide(
-                                  color: isSel ? AppColors.forestGreen : AppColors.border,
+                                  color: isSel ? accent : borderClr,
                                   width: isSel ? 1.5 : 1,
                                 ),
                                 shape: RoundedRectangleBorder(
@@ -233,10 +244,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 8),
 
                         if (p.cutOptions.isNotEmpty) ...[
-                          Text('Cut Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800)),
+                          Text('Cut Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800, color: textPrimary)),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -248,8 +259,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 label: Text(label),
                                 selected: sel,
                                 onSelected: (_) => setState(() => _selectedCut = label),
-                                selectedColor: const Color(0xFF111111),
-                                labelStyle: TextStyle(color: sel ? const Color(0xFFD6AD45) : Colors.black87, fontSize: 12.5, fontWeight: FontWeight.w700),
+                                selectedColor: const Color(0xFFD6A85F),
+                                backgroundColor: isKc ? const Color(0xFF222222) : Colors.white,
+                                labelStyle: TextStyle(
+                                  color: sel ? const Color(0xFF101010) : textPrimary,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                side: BorderSide(color: sel ? const Color(0xFFD6A85F) : borderClr),
                                 showCheckmark: false,
                               );
                             }).toList(),
@@ -257,7 +274,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           const SizedBox(height: 14),
                         ],
                         if (p.cleaningOptions.isNotEmpty) ...[
-                          Text('Cleaning Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800)),
+                          Text('Cleaning Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800, color: textPrimary)),
                           const SizedBox(height: 8),
                           Wrap(
                             spacing: 8,
@@ -269,8 +286,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 label: Text(label),
                                 selected: sel,
                                 onSelected: (_) => setState(() => _selectedCleaning = label),
-                                selectedColor: const Color(0xFF111111),
-                                labelStyle: TextStyle(color: sel ? const Color(0xFFD6AD45) : Colors.black87, fontSize: 12.5, fontWeight: FontWeight.w700),
+                                selectedColor: const Color(0xFFD6A85F),
+                                backgroundColor: isKc ? const Color(0xFF222222) : Colors.white,
+                                labelStyle: TextStyle(
+                                  color: sel ? const Color(0xFF101010) : textPrimary,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                                side: BorderSide(color: sel ? const Color(0xFFD6A85F) : borderClr),
                                 showCheckmark: false,
                               );
                             }).toList(),
@@ -282,7 +305,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                           decoration: BoxDecoration(
-                            color: ((_selectedVariant?.stock ?? p.stock) > 0) ? const Color(0xFFE8F5E9) : const Color(0xFFFEE2E2),
+                            color: ((_selectedVariant?.stock ?? p.stock) > 0)
+                                ? (isKc ? const Color(0xFF1E3324) : const Color(0xFFE8F5E9))
+                                : (isKc ? const Color(0xFF3A1A1A) : const Color(0xFFFEE2E2)),
                             borderRadius: BorderRadius.circular(8),
                           ),
                           child: Text(
@@ -292,7 +317,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
-                              color: ((_selectedVariant?.stock ?? p.stock) > 0) ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                              color: ((_selectedVariant?.stock ?? p.stock) > 0)
+                                  ? (isKc ? const Color(0xFF86EFAC) : const Color(0xFF15803D))
+                                  : (isKc ? const Color(0xFFFCA5A5) : const Color(0xFFB91C1C)),
                             ),
                           ),
                         ),
@@ -300,18 +327,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         Text(
                           p.description != null && p.description!.isNotEmpty
                               ? p.description!
-                              : (p.serviceType == 'meat_seafood'
+                              : (isKc
                                   ? 'Freshly cut and hygienically cleaned to order for your scheduled delivery slot.'
                                   : 'Fresh, pure, and carefully sourced with zero preservatives for your family.'),
                           style: AppTypography.bodyMedium.copyWith(
-                            color: AppColors.textMid,
+                            color: textMuted,
                             fontSize: 13,
                             height: 1.5,
                           ),
                         ),
                         const SizedBox(height: 24),
 
-                        // Feature Badges (Dynamic from Admin Backend)
+                        // Feature Badges
                         if (p.featureBadges.isNotEmpty) ...[
                           Wrap(
                             alignment: WrapAlignment.spaceAround,
@@ -321,33 +348,35 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               if (b is Map && b['enabled'] == false) return false;
                               return true;
                             }).map((b) {
-                              final icon = (b is Map ? b['icon'] : '🌿')?.toString() ?? '🌿';
+                              final icon = (b is Map ? b['icon'] : (isKc ? '🔪' : '🌿'))?.toString() ?? (isKc ? '🔪' : '🌿');
                               final title = (b is Map ? (b['text'] ?? b['title']) : b)?.toString() ?? '';
-                              return _buildFeatureBadge(icon, title);
+                              return _buildFeatureBadge(icon, title, isKc);
                             }).toList(),
                           ),
                           const SizedBox(height: 24),
                         ] else ...[
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _buildFeatureBadge('🌿', '100% Natural'),
-                              _buildFeatureBadge('🛡️', 'No Preservatives'),
-                              _buildFeatureBadge('🐄', 'Fresh'),
-                            ],
+                            children: isKc
+                                ? [
+                                    _buildFeatureBadge('🧊', 'Chilled Fresh', true),
+                                    _buildFeatureBadge('🛡️', 'Antibiotic Free', true),
+                                    _buildFeatureBadge('🔪', 'Cut to Order', true),
+                                  ]
+                                : [
+                                    _buildFeatureBadge('🌿', '100% Natural', false),
+                                    _buildFeatureBadge('🛡️', 'No Preservatives', false),
+                                    _buildFeatureBadge('🐄', 'Fresh', false),
+                                  ],
                           ),
                           const SizedBox(height: 24),
                         ],
 
                         // Key Highlights
                         if (p.highlights.isNotEmpty) ...[
-                          const Text(
+                          Text(
                             'Key Highlights',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
-                            ),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary),
                           ),
                           const SizedBox(height: 10),
                           ...p.highlights.map((h) => Padding(
@@ -355,19 +384,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 child: Row(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Padding(
-                                      padding: EdgeInsets.only(top: 2, right: 8),
-                                      child: Icon(Icons.eco_rounded, size: 15, color: AppColors.forestGreen),
+                                    Padding(
+                                      padding: const EdgeInsets.only(top: 2, right: 8),
+                                      child: Icon(isKc ? Icons.check_circle_outline : Icons.eco_rounded, size: 15, color: accent),
                                     ),
                                     Expanded(
-                                      child: Text(
-                                        h,
-                                        style: const TextStyle(
-                                          fontSize: 13,
-                                          color: AppColors.textMid,
-                                          height: 1.4,
-                                        ),
-                                      ),
+                                      child: Text(h, style: TextStyle(fontSize: 13, color: textMuted, height: 1.4)),
                                     ),
                                   ],
                                 ),
@@ -377,29 +399,21 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
                         // Ingredients
                         if (p.ingredientsEnabled && p.ingredients.isNotEmpty) ...[
-                          const Text(
-                            'Pure Ingredients',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
-                            ),
+                          Text(
+                            isKc ? 'Ingredients / Marinade' : 'Pure Ingredients',
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary),
                           ),
                           const SizedBox(height: 8),
                           Container(
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: AppColors.lightCream,
+                              color: cardBg,
                               borderRadius: BorderRadius.circular(10),
-                              border: Border.all(color: AppColors.border),
+                              border: Border.all(color: borderClr),
                             ),
                             child: Text(
                               p.ingredients.join(', '),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: AppColors.textDark,
-                                fontWeight: FontWeight.w500,
-                              ),
+                              style: TextStyle(fontSize: 13, color: textPrimary, fontWeight: FontWeight.w500),
                             ),
                           ),
                           const SizedBox(height: 20),
@@ -407,58 +421,50 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
                         // Storage & Usage Instructions
                         if (p.storageInstructions.isNotEmpty || p.usageInstructions.isNotEmpty) ...[
-                          const Text(
+                          Text(
                             'Storage & Usage',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.textDark,
-                            ),
+                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700, color: textPrimary),
                           ),
                           const SizedBox(height: 8),
                           if (p.storageInstructions.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Text(
-                                '❄️ Storage: ${p.storageInstructions}',
-                                style: const TextStyle(fontSize: 12.5, color: AppColors.textMid, height: 1.4),
+                                'Storage: ${p.storageInstructions}',
+                                style: TextStyle(fontSize: 12.5, color: textMuted, height: 1.4),
                               ),
                             ),
                           if (p.usageInstructions.isNotEmpty)
                             Padding(
                               padding: const EdgeInsets.only(bottom: 6),
                               child: Text(
-                                '💡 Usage: ${p.usageInstructions}',
-                                style: const TextStyle(fontSize: 12.5, color: AppColors.textMid, height: 1.4),
+                                'Usage: ${p.usageInstructions}',
+                                style: TextStyle(fontSize: 12.5, color: textMuted, height: 1.4),
                               ),
                             ),
                           const SizedBox(height: 20),
                         ],
 
-                        // Product-Specific Refund & Quality Policy Card
+                        // Quality Guarantee Card
                         Container(
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF0FDF4),
+                            color: isKc ? const Color(0xFF222222) : const Color(0xFFF0FDF4),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: const Color(0xFF86EFAC)),
+                            border: Border.all(color: isKc ? const Color(0xFF65512C) : const Color(0xFF86EFAC)),
                           ),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Row(
                                 children: [
-                                  const Icon(Icons.verified_user_outlined, color: AppColors.forestGreen, size: 18),
+                                  Icon(Icons.verified_user_outlined, color: accent, size: 18),
                                   const SizedBox(width: 8),
                                   Text(
                                     p.refundPolicy != null
                                         ? '${p.refundPolicy!['type'] ?? 'Quality Assurance'}'
-                                        : 'THULIRVA Farm Purity Guarantee',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
-                                      color: AppColors.forestGreen,
-                                    ),
+                                        : (isKc ? 'Kari & Catch Freshness Guarantee' : 'THULIRVA Farm Purity Guarantee'),
+                                    style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: accent),
                                   ),
                                 ],
                               ),
@@ -466,10 +472,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                               Text(
                                 p.refundPolicy != null
                                     ? '${p.refundPolicy!['condition'] ?? '100% refund or replacement if not satisfied upon delivery.'}'
-                                    : 'Instant replacement or 100% wallet refund if milk or produce arrives damaged or compromised upon delivery inspection.',
-                                style: const TextStyle(
+                                    : (isKc
+                                        ? 'Cut fresh for your scheduled slot. Instant replacement or refund if quality or temperature is compromised upon delivery.'
+                                        : 'Instant replacement or 100% wallet refund if milk or produce arrives damaged or compromised upon delivery inspection.'),
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: Color(0xFF166534),
+                                  color: isKc ? const Color(0xFFBDB8AC) : const Color(0xFF166534),
                                   height: 1.4,
                                 ),
                               ),
@@ -477,16 +485,12 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                                 const SizedBox(height: 6),
                                 Row(
                                   children: [
-                                    const Icon(Icons.schedule_rounded, size: 14, color: Color(0xFF15803D)),
+                                    Icon(Icons.schedule_rounded, size: 14, color: accent),
                                     const SizedBox(width: 5),
                                     Expanded(
                                       child: Text(
                                         'Claim window: within ${p.refundPolicy!['window_hours']} hours of delivery',
-                                        style: const TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w600,
-                                          color: Color(0xFF15803D),
-                                        ),
+                                        style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600, color: accent),
                                       ),
                                     ),
                                   ],
@@ -498,7 +502,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
                         const SizedBox(height: 24),
 
-                        // Related Products Section with standardized ProductCard
+                        // Related Products Section
                         _buildRelatedProductsSection(context, ref, p),
                       ],
                     ),
@@ -512,11 +516,11 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: const Border(top: BorderSide(color: AppColors.border, width: 1)),
+              color: headerColor,
+              border: Border(top: BorderSide(color: borderClr, width: 1)),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.forestGreen.withValues(alpha: 0.08),
+                  color: Colors.black.withValues(alpha: isKc ? 0.45 : 0.08),
                   blurRadius: 10,
                   offset: const Offset(0, -3),
                 ),
@@ -536,28 +540,26 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                     child: SizedBox(
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: () {
-                          ref.read(cartProvider.notifier).addToCart(
-                                p,
-                                quantity: _quantity,
-                                variantModel: _selectedVariant,
-                              );
-                          CartNotificationService.show(productName: p.name);
-                          Navigator.pop(context);
-                        },
+                        onPressed: (_selectedVariant?.stock ?? p.stock) > 0
+                            ? () {
+                                ref.read(cartProvider.notifier).addToCart(
+                                      p,
+                                      quantity: _quantity,
+                                      variant: _selectedCut ?? _selectedCleaning,
+                                      variantModel: _selectedVariant,
+                                    );
+                                CartNotificationService.show(productName: p.name);
+                                Navigator.pop(context);
+                              }
+                            : null,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.forestGreen,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          backgroundColor: accent,
+                          foregroundColor: isKc ? const Color(0xFF101010) : Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                         ),
-                        child: const Text(
-                          'Add to Cart',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
-                          ),
+                        child: Text(
+                          (_selectedVariant?.stock ?? p.stock) > 0 ? 'Add to Cart' : 'Out of Stock',
+                          style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
                         ),
                       ),
                     ),
@@ -571,16 +573,19 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     );
   }
 
-  Widget _buildFeatureBadge(String icon, String title) {
+  Widget _buildFeatureBadge(String icon, String title, bool isKc) {
     return Column(
       children: [
         Container(
           width: 52,
           height: 52,
           decoration: BoxDecoration(
-            color: AppColors.paleGreen,
+            color: isKc ? const Color(0xFF222222) : AppColors.paleGreen,
             shape: BoxShape.circle,
-            border: Border.all(color: AppColors.softGreen, width: 1.5),
+            border: Border.all(
+              color: isKc ? const Color(0xFF65512C) : AppColors.softGreen,
+              width: 1.5,
+            ),
           ),
           alignment: Alignment.center,
           child: Text(icon, style: const TextStyle(fontSize: 22)),
@@ -592,7 +597,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           style: AppTypography.bodySmall.copyWith(
             fontWeight: FontWeight.w600,
             fontSize: 11,
-            color: AppColors.textDark,
+            color: isKc ? const Color(0xFFF8F4E9) : AppColors.textDark,
           ),
         ),
       ],
@@ -610,16 +615,18 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
 
     if (items.isEmpty) return const SizedBox.shrink();
 
+    final isKc = currentProduct.serviceType == 'meat_seafood';
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text(
+            Text(
               'Related Products',
               style: TextStyle(
-                color: AppColors.forestGreen,
+                color: isKc ? const Color(0xFFF8F4E9) : AppColors.forestGreen,
                 fontSize: 18,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
@@ -632,10 +639,10 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                   MaterialPageRoute(builder: (_) => const ProductsListScreen()),
                 );
               },
-              child: const Text(
+              child: Text(
                 'View All →',
                 style: TextStyle(
-                  color: AppColors.forestGreen,
+                  color: accent,
                   fontWeight: FontWeight.w700,
                   fontSize: 13,
                 ),

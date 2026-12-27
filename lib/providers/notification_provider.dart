@@ -4,6 +4,7 @@ import '../core/storage/storage_service.dart';
 import '../data/models/notification_model.dart';
 import 'api_provider.dart';
 import 'auth_provider.dart';
+import 'service_provider.dart';
 
 class NotificationState {
   final List<NotificationModel> notifications;
@@ -33,8 +34,15 @@ class NotificationState {
 
 class NotificationNotifier extends StateNotifier<NotificationState> {
   final Ref ref;
+  int _reqSeq = 0;
 
   NotificationNotifier(this.ref) : super(NotificationState()) {
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) {
+        state = NotificationState(isLoading: true);
+        fetchNotifications();
+      }
+    });
     fetchNotifications();
   }
 
@@ -54,10 +62,13 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
       return;
     }
 
+    final reqId = ++_reqSeq;
+    final svc = ref.read(activeServiceProvider).apiValue;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final api = ref.read(apiClientProvider);
-      final res = await api.get('${ApiEndpoints.userNotifications}/$ident');
+      final res = await api.get('${ApiEndpoints.userNotifications}/$ident', queryParameters: {'service_type': svc});
+      if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
       final data = res.data;
 
       if (data['success'] == true && data['notifications'] != null) {
@@ -66,9 +77,10 @@ class NotificationNotifier extends StateNotifier<NotificationState> {
             .toList();
         state = state.copyWith(notifications: list, isLoading: false);
       } else {
-        state = state.copyWith(isLoading: false);
+        state = state.copyWith(notifications: const [], isLoading: false);
       }
     } catch (e) {
+      if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
       state = state.copyWith(isLoading: false, errorMessage: e.toString());
     }
   }

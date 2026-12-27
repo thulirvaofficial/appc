@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/notification_provider.dart';
+import '../../providers/service_provider.dart';
 import '../cart/cart_screen.dart';
 import '../notifications/notifications_screen.dart';
 
@@ -44,18 +45,24 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final activeService = ref.watch(activeServiceProvider);
+    final isKc = activeService.isKc;
     final cartState = ref.watch(cartProvider);
     final cartCount = cartState.totalItemCount;
     final notifState = ref.watch(notificationProvider);
     final unreadNotifs = notifState.unreadCount;
 
-    final isDarkHeader = backgroundColor == AppColors.forestGreen ||
-        backgroundColor == AppColors.darkGreen ||
-        backgroundColor == AppColors.deepGreen;
+    final effectiveBg = isKc
+        ? (backgroundColor == Colors.transparent ? activeService.headerColor : activeService.headerColor)
+        : backgroundColor;
+    final isDarkHeader = isKc ||
+        effectiveBg == AppColors.forestGreen ||
+        effectiveBg == AppColors.darkGreen ||
+        effectiveBg == AppColors.deepGreen;
 
-    final iconColor = isDarkHeader ? Colors.white : AppColors.forestGreen;
-    final textColor = isDarkHeader ? Colors.white : AppColors.forestGreen;
-    final subColor = isDarkHeader ? const Color(0xFFC8DBBF) : AppColors.naturalGreen;
+    final iconColor = isKc ? activeService.accentColor : (isDarkHeader ? Colors.white : AppColors.forestGreen);
+    final textColor = isKc ? activeService.textPrimary : (isDarkHeader ? Colors.white : AppColors.forestGreen);
+    final subColor = isKc ? activeService.accentColor : (isDarkHeader ? const Color(0xFFC8DBBF) : AppColors.naturalGreen);
 
     Widget? leadingWidget = leading;
     if (leadingWidget == null) {
@@ -146,7 +153,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
     }
 
     return AppBar(
-      backgroundColor: backgroundColor,
+      backgroundColor: effectiveBg,
       elevation: 0,
       scrolledUnderElevation: 0,
       systemOverlayStyle: isDarkHeader
@@ -170,9 +177,11 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
           : null,
       leading: leadingWidget,
       centerTitle: true,
-      title: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
+      title: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
           Container(
             width: 34,
             height: 34,
@@ -180,11 +189,11 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
             decoration: BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.gold, width: 1.1),
+              border: Border.all(color: activeService.accentColor, width: 1.2),
             ),
             child: ClipOval(
               child: Image.asset(
-                'assets/images/logo.png',
+                activeService.logoAsset,
                 fit: BoxFit.contain,
                 filterQuality: FilterQuality.high,
               ),
@@ -196,7 +205,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'THULIRVA',
+                activeService.brandWordmark,
                 style: TextStyle(
                   color: textColor,
                   fontSize: 15.5,
@@ -206,7 +215,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
                 ),
               ),
               Text(
-                'ROOTED IN NATURE',
+                activeService.brandTagline,
                 style: TextStyle(
                   color: subColor,
                   fontSize: 8,
@@ -217,6 +226,7 @@ class ThulirvaAppBar extends ConsumerWidget implements PreferredSizeWidget {
             ],
           ),
         ],
+        ),
       ),
       actions: actions,
     );

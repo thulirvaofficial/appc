@@ -5,6 +5,7 @@ import '../../core/utils/id_formatter.dart';
 import '../../data/models/order_model.dart';
 import '../../data/models/subscription_model.dart';
 import '../../providers/order_provider.dart';
+import '../../providers/service_provider.dart';
 import '../subscriptions/customer_subscription_details_screen.dart';
 import '../widgets/loading_indicator.dart';
 import '../widgets/thulirva_app_bar.dart';
@@ -155,11 +156,15 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final orderState = ref.watch(orderProvider);
-    final feed = orderState.filteredFeed;
+    final feed = orderState.filteredFeed
+        .where((it) => !isKc || it.type == CustomerOrderItemType.product)
+        .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF8EF),
+      backgroundColor: svc.canvasColor,
       appBar: ThulirvaAppBar(
         showBack: Navigator.canPop(context),
         showCart: true,
@@ -171,21 +176,23 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
             Padding(
               padding: const EdgeInsets.only(top: 4, bottom: 8),
               child: Column(
-                children: const [
+                children: [
                   Text(
-                    'My Orders',
+                    isKc ? 'Kari & Catch Orders' : 'My Orders',
                     style: TextStyle(
-                      color: AppColors.forestGreen,
-                      fontSize: 26,
+                      color: svc.textPrimary,
+                      fontSize: 24,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.3,
                     ),
                   ),
-                  SizedBox(height: 3),
+                  const SizedBox(height: 3),
                   Text(
-                    'Track and manage your orders & subscriptions',
+                    isKc
+                        ? 'Track your scheduled fresh cut & seafood pre-orders'
+                        : 'Track and manage your orders & subscriptions',
                     style: TextStyle(
-                      color: Color(0xFF556B5D),
+                      color: svc.textSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -194,23 +201,25 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
               ),
             ),
 
-            // 1. Primary 3-Tab Order Type Filter (All Orders | Product Orders | Subscription Orders)
-            Container(
-              margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              padding: const EdgeInsets.all(4),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECE8D9),
-                borderRadius: BorderRadius.circular(16),
+            // 1. Primary Order Type Filter (Hide Subscriptions tab in KC!)
+            if (!isKc) ...[
+              Container(
+                margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFECE8D9),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    _buildTypeTab('all', 'All Orders', orderState.allOrdersCount, orderState.typeFilter == 'all'),
+                    _buildTypeTab('product', 'Products', orderState.productOrdersCount, orderState.typeFilter == 'product'),
+                    _buildTypeTab('subscription', 'Subscriptions', orderState.subscriptionOrdersCount, orderState.typeFilter == 'subscription'),
+                  ],
+                ),
               ),
-              child: Row(
-                children: [
-                  _buildTypeTab('all', 'All Orders', orderState.allOrdersCount, orderState.typeFilter == 'all'),
-                  _buildTypeTab('product', 'Products', orderState.productOrdersCount, orderState.typeFilter == 'product'),
-                  _buildTypeTab('subscription', 'Subscriptions', orderState.subscriptionOrdersCount, orderState.typeFilter == 'subscription'),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
+              const SizedBox(height: 6),
+            ],
 
             // 2. Status Filter Chips Row
             SingleChildScrollView(
@@ -223,7 +232,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
 
                   int count = 0;
                   if (filter == 'All Orders') {
-                    if (orderState.typeFilter == 'product') {
+                    if (isKc || orderState.typeFilter == 'product') {
                       count = orderState.orders.length;
                     } else if (orderState.typeFilter == 'subscription') {
                       count = orderState.subscriptions.length;
@@ -233,6 +242,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                   } else {
                     final fKey = filter.toLowerCase().replaceAll(' ', '_');
                     count = orderState.filteredFeed.where((item) {
+                      if (isKc && item.type != CustomerOrderItemType.product) return false;
                       if (item.type == CustomerOrderItemType.product) {
                         final s = item.productOrder!.orderStatus.toLowerCase().replaceAll(' ', '_');
                         if (fKey == 'ready_for_pickup') return s == 'ready' || s == 'ready_for_pickup';
@@ -259,20 +269,16 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6.5),
                         decoration: BoxDecoration(
-                          color: isSelected ? AppColors.forestGreen : Colors.white,
+                          color: isSelected
+                              ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                              : svc.cardColor,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: isSelected ? AppColors.forestGreen : const Color(0xFFE5EDE2),
+                            color: isSelected
+                                ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                                : svc.borderColor,
                             width: 1.2,
                           ),
-                          boxShadow: [
-                            if (isSelected)
-                              BoxShadow(
-                                color: AppColors.forestGreen.withValues(alpha: 0.18),
-                                blurRadius: 6,
-                                offset: const Offset(0, 2),
-                              ),
-                          ],
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
@@ -282,14 +288,18 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                               style: TextStyle(
                                 fontSize: 12,
                                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
-                                color: isSelected ? Colors.white : const Color(0xFF4A5D4E),
+                                color: isSelected
+                                    ? (isKc ? const Color(0xFF101010) : Colors.white)
+                                    : svc.textPrimary,
                               ),
                             ),
                             const SizedBox(width: 5),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1.5),
                               decoration: BoxDecoration(
-                                color: isSelected ? Colors.white.withValues(alpha: 0.25) : const Color(0xFFF0F4EE),
+                                color: isSelected
+                                    ? (isKc ? const Color(0xFF101010).withValues(alpha: 0.2) : Colors.white.withValues(alpha: 0.25))
+                                    : (isKc ? const Color(0xFF191919) : const Color(0xFFF0F4EE)),
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -297,7 +307,9 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                                 style: TextStyle(
                                   fontSize: 10,
                                   fontWeight: FontWeight.w800,
-                                  color: isSelected ? Colors.white : AppColors.forestGreen,
+                                  color: isSelected
+                                      ? (isKc ? const Color(0xFF101010) : Colors.white)
+                                      : (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
                                 ),
                               ),
                             ),
@@ -313,14 +325,14 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
 
             // Order List or Empty State
             Expanded(
-              child: orderState.isLoading && orderState.allOrdersCount == 0
-                  ? const Center(child: LoadingIndicator(message: 'Loading your orders...'))
-                  : orderState.errorMessage != null && orderState.allOrdersCount == 0
-                      ? _buildErrorState(orderState.errorMessage!)
+              child: orderState.isLoading && orderState.orders.isEmpty && (isKc || orderState.subscriptions.isEmpty)
+                  ? Center(child: LoadingIndicator(message: isKc ? 'Loading Kari & Catch orders...' : 'Loading your orders...'))
+                  : orderState.errorMessage != null && orderState.orders.isEmpty && (isKc || orderState.subscriptions.isEmpty)
+                      ? _buildErrorState(orderState.errorMessage!, svc)
                       : feed.isEmpty
-                          ? _buildEmptyState()
+                          ? _buildEmptyState(svc)
                           : RefreshIndicator(
-                              color: AppColors.forestGreen,
+                              color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                               onRefresh: () => ref.read(orderProvider.notifier).fetchOrders(),
                               child: ListView.builder(
                                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -400,7 +412,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
     );
   }
 
-  Widget _buildErrorState(String message) {
+  Widget _buildErrorState(String message, ThulirvaService svc) {
     return Center(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24),
@@ -409,15 +421,15 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
           children: [
             const Icon(Icons.cloud_off_rounded, size: 54, color: AppColors.cancelled),
             const SizedBox(height: 12),
-            const Text(
+            Text(
               'Unable to load orders',
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestGreen),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary),
             ),
             const SizedBox(height: 6),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12.5, color: Color(0xFF6E8072)),
+              style: TextStyle(fontSize: 12.5, color: svc.textSecondary),
             ),
             const SizedBox(height: 16),
             ElevatedButton.icon(
@@ -425,8 +437,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
               icon: const Icon(Icons.refresh, size: 16),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.forestGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: svc.buttonBg,
+                foregroundColor: svc.buttonFg,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
             ),
@@ -436,7 +448,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(ThulirvaService svc) {
+    final isKc = svc.isKc;
     return SingleChildScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       child: Padding(
@@ -444,32 +457,53 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            SizedBox(
-              width: 240,
-              height: 190,
-              child: Image.asset(
-                'assets/images/orders_empty_box.png',
-                fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) => const Center(
-                  child: Icon(Icons.inventory_2_outlined, size: 80, color: AppColors.forestGreen),
+            if (isKc)
+              Container(
+                width: 118,
+                height: 118,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: const Color(0xFFD6A85F), width: 2.5),
+                ),
+                child: ClipOval(
+                  child: Image.asset(
+                    'assets/images/kari_and_catch_logo.png',
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              )
+            else
+              SizedBox(
+                width: 240,
+                height: 190,
+                child: Image.asset(
+                  'assets/images/orders_empty_box.png',
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, __, ___) => const Center(
+                    child: Icon(Icons.inventory_2_outlined, size: 80, color: AppColors.forestGreen),
+                  ),
                 ),
               ),
-            ),
             const SizedBox(height: 20),
-            const Text(
-              'No Orders Found!',
+            Text(
+              isKc ? 'No Kari & Catch Pre-Orders Yet' : 'No Orders Found!',
               style: TextStyle(
-                color: AppColors.forestGreen,
-                fontSize: 22,
+                color: svc.textPrimary,
+                fontSize: 21,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.2,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
-              'No orders or subscriptions match this filter.',
+            Text(
+              isKc
+                  ? 'Order fresh chicken, mutton, fish & prawns for your preferred slot.'
+                  : 'No orders or subscriptions match this filter.',
+              textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFF6E8072),
+                color: svc.textSecondary,
                 fontSize: 13.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -486,17 +520,17 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                     Navigator.pop(context);
                   }
                 },
-                icon: const Icon(Icons.shopping_bag_outlined, size: 18),
-                label: const Text(
-                  'Shop Now →',
-                  style: TextStyle(
+                icon: Icon(isKc ? Icons.set_meal_outlined : Icons.shopping_bag_outlined, size: 18),
+                label: Text(
+                  isKc ? 'Browse Cuts →' : 'Shop Now →',
+                  style: const TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.forestGreen,
-                  foregroundColor: Colors.white,
+                  backgroundColor: svc.buttonBg,
+                  foregroundColor: svc.buttonFg,
                   elevation: 2,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(24),
@@ -512,6 +546,9 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
 
   // Regular Product Order Card
   Widget _buildProductOrderCard(OrderModel order) {
+    final svc = ref.read(activeServiceProvider);
+    final isKc = svc.isKc;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
     final statusBg = _getStatusBgColor(order.orderStatus);
     final statusFg = _getStatusFgColor(order.orderStatus);
     final isPickup = order.isPickup || order.deliveryType.toLowerCase() == 'pickup';
@@ -530,7 +567,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         itemsSummary += ' +${names.length - 2} more';
       }
     } else {
-      itemsSummary = 'Fresh Farm Products';
+      itemsSummary = isKc ? 'Fresh Cuts & Seafood' : 'Fresh Farm Products';
     }
 
     return GestureDetector(
@@ -549,12 +586,12 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: svc.cardColor,
           borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: const Color(0xFFE5EDE2), width: 1.2),
+          border: Border.all(color: svc.borderColor, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
+              color: Colors.black.withValues(alpha: isKc ? 0.35 : 0.03),
               blurRadius: 8,
               offset: const Offset(0, 2),
             ),
@@ -563,7 +600,7 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Top Row: THU ID (left) + Badges (right) - Wrap-safe
+            // Top Row: Order ID (left) + Badges (right) - Wrap-safe
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -574,10 +611,10 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                       Flexible(
                         child: Text(
                           order.formattedOrderId,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w900,
                             fontSize: 14.5,
-                            color: AppColors.forestGreen,
+                            color: isKc ? accent : AppColors.forestGreen,
                             letterSpacing: 0.3,
                           ),
                           maxLines: 1,
@@ -587,9 +624,9 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                       const SizedBox(width: 4),
                       InkWell(
                         onTap: () => IdFormatter.copyToClipboard(context, order.formattedOrderId, label: 'Order ID'),
-                        child: const Padding(
-                          padding: EdgeInsets.all(3.0),
-                          child: Icon(Icons.copy, size: 13.5, color: Color(0xFF6E8072)),
+                        child: Padding(
+                          padding: const EdgeInsets.all(3.0),
+                          child: Icon(Icons.copy, size: 13.5, color: svc.textSecondary),
                         ),
                       ),
                     ],
@@ -681,8 +718,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                 Expanded(
                   child: Text(
                     order.createdAt.isNotEmpty ? order.createdAt.split('T').first : '',
-                    style: const TextStyle(
-                      color: Color(0xFF6E8072),
+                    style: TextStyle(
+                      color: svc.textSecondary,
                       fontSize: 11,
                     ),
                     maxLines: 1,
@@ -696,8 +733,8 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
             // Items Summary
             Text(
               '${order.items.length} ${order.items.length == 1 ? 'item' : 'items'}: $itemsSummary',
-              style: const TextStyle(
-                color: Color(0xFF4A5D4E),
+              style: TextStyle(
+                color: svc.textPrimary,
                 fontSize: 12,
                 fontWeight: FontWeight.w500,
               ),
@@ -726,10 +763,10 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
                   children: [
                     Text(
                       '₹${order.total.toStringAsFixed(0)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 16.5,
                         fontWeight: FontWeight.w800,
-                        color: AppColors.forestGreen,
+                        color: isKc ? accent : AppColors.forestGreen,
                       ),
                     ),
                     const SizedBox(width: 8),

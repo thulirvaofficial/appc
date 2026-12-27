@@ -153,13 +153,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
         statusBarColor: activeService.primaryColor,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
-        systemNavigationBarColor: Colors.white,
-        systemNavigationBarIconBrightness: Brightness.dark,
+        systemNavigationBarColor: activeService.isKc ? const Color(0xFF191919) : Colors.white,
+        systemNavigationBarIconBrightness: activeService.isKc ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
         backgroundColor: activeService.canvasColor,
         body: RefreshIndicator(
-          color: activeService.primaryColor,
+          color: activeService.isKc ? const Color(0xFFD6A85F) : activeService.primaryColor,
           onRefresh: _refresh,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -170,6 +170,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 Container(
                   decoration: BoxDecoration(
                     color: activeService.primaryColor,
+                    border: activeService.isKc
+                        ? const Border(bottom: BorderSide(color: Color(0xFF65512C), width: 1))
+                        : null,
                     borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(26),
                       bottomRight: Radius.circular(26),
@@ -181,73 +184,91 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                       child: Column(
                         children: [
-                          // Top Row: Menu Button, Thulirva Brand Logo Circular Emblem, Notifications Bell, Cart Icon
+                          // Top Row: Menu Button, Service Brand Logo Circular Emblem, Notifications Bell, Cart Icon
                           Row(
                             children: [
                               IconButton(
                                 tooltip: 'Open Menu',
-                                icon: const Icon(Icons.menu_rounded, color: Colors.white, size: 24),
+                                icon: Icon(
+                                  Icons.menu_rounded,
+                                  color: activeService.isKc ? const Color(0xFFD6A85F) : Colors.white,
+                                  size: 24,
+                                ),
                                 onPressed: widget.onOpenDrawer,
                                 padding: EdgeInsets.zero,
                                 constraints: const BoxConstraints(),
                               ),
                               const SizedBox(width: 12),
-                              // Original Thulirva Circular Brand Logo + Wordmark (matching website header)
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Container(
-                                    width: 38,
-                                    height: 38,
-                                    padding: const EdgeInsets.all(2),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: AppColors.gold, width: 1.2),
-                                    ),
-                                    child: ClipOval(
-                                      child: Image.asset(
-                                        activeService.logoAsset,
-                                        fit: BoxFit.contain,
-                                        filterQuality: FilterQuality.high,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 9),
-                                  Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                              // Original Service Circular Brand Logo + Wordmark
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    alignment: Alignment.centerLeft,
+                                    child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Text(
-                                        'THULIRVA',
-                                        style: TextStyle(
+                                      Container(
+                                        width: 38,
+                                        height: 38,
+                                        padding: const EdgeInsets.all(2),
+                                        decoration: BoxDecoration(
                                           color: Colors.white,
-                                          fontWeight: FontWeight.w800,
-                                          fontSize: 16,
-                                          letterSpacing: 0.8,
-                                          height: 1.1,
+                                          shape: BoxShape.circle,
+                                          border: Border.all(
+                                            color: activeService.isKc ? const Color(0xFFD6A85F) : AppColors.gold,
+                                            width: 1.2,
+                                          ),
+                                        ),
+                                        child: ClipOval(
+                                          child: Image.asset(
+                                            activeService.logoAsset,
+                                            fit: BoxFit.contain,
+                                            filterQuality: FilterQuality.high,
+                                          ),
                                         ),
                                       ),
-                                      Text(
-                                        activeService == ThulirvaService.meatSeafood
-                                            ? 'MEAT & SEAFOOD'
-                                            : 'DAILY ESSENTIALS',
-                                        style: const TextStyle(
-                                          color: AppColors.gold,
-                                          fontWeight: FontWeight.w600,
-                                          fontSize: 9.5,
-                                          letterSpacing: 1.0,
-                                        ),
+                                      const SizedBox(width: 9),
+                                      Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Text(
+                                            activeService.brandWordmark,
+                                            style: TextStyle(
+                                              color: activeService.isKc ? const Color(0xFFF8F4E9) : Colors.white,
+                                              fontWeight: FontWeight.w800,
+                                              fontSize: 15.5,
+                                              letterSpacing: 0.8,
+                                              height: 1.1,
+                                            ),
+                                          ),
+                                          Text(
+                                            activeService.brandTagline,
+                                            style: TextStyle(
+                                              color: activeService.isKc ? const Color(0xFFD6A85F) : AppColors.gold,
+                                              fontWeight: FontWeight.w600,
+                                              fontSize: 9.5,
+                                              letterSpacing: 1.0,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
+                                ),
+                                ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 4),
                           // AI Support Assistant
                           IconButton(
-                            tooltip: 'THULIRVA AI Support',
-                            icon: const Icon(Icons.auto_awesome, color: Color(0xFFF4DE93), size: 22),
+                            tooltip: '${activeService.brandWordmark} AI Support',
+                            icon: Icon(
+                              Icons.auto_awesome,
+                              color: activeService.isKc ? const Color(0xFFD6A85F) : const Color(0xFFF4DE93),
+                              size: 22,
+                            ),
                             onPressed: () {
                               showModalBottomSheet(
                                 context: context,
@@ -266,7 +287,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                 '${notifState.unreadCount}',
                                 style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),
                               ),
-                              child: const Icon(Icons.notifications_none_outlined, color: Colors.white, size: 22),
+                              child: Icon(
+                                Icons.notifications_none_outlined,
+                                color: activeService.isKc ? const Color(0xFFF8F4E9) : Colors.white,
+                                size: 22,
+                              ),
                             ),
                             onPressed: () {
                               Navigator.push(
@@ -284,7 +309,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                 '$cartCount',
                                 style: const TextStyle(fontSize: 9, color: Colors.white, fontWeight: FontWeight.w700),
                               ),
-                              child: const Icon(Icons.shopping_cart_outlined, color: Colors.white, size: 22),
+                              child: Icon(
+                                Icons.shopping_cart_outlined,
+                                color: activeService.isKc ? const Color(0xFFF8F4E9) : Colors.white,
+                                size: 22,
+                              ),
                             ),
                             onPressed: () {
                               Navigator.push(
@@ -380,8 +409,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
                 // Horizontal Swiggy-Inspired Service Switcher (Daily Essentials vs Meat & Seafood)
                 ServiceSwitcherBar(
-                  dailyCartCount: activeService == ThulirvaService.dailyEssentials ? cartCount : 0,
-                  meatCartCount: activeService == ThulirvaService.meatSeafood ? cartCount : 0,
+                  dailyCartCount: ref.read(cartProvider.notifier).getCartCountForService(ThulirvaService.dailyEssentials),
+                  meatCartCount: ref.read(cartProvider.notifier).getCartCountForService(ThulirvaService.meatSeafood),
                 ),
 
                 // Coming Soon / Unserviceable Area Banner
@@ -544,10 +573,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Shop by Category',
+                          Text(
+                            activeService.isKc ? 'Fresh Cuts & Seafood' : 'Shop by Category',
                             style: TextStyle(
-                              color: AppColors.forestGreen,
+                              color: activeService.textPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
                               letterSpacing: -0.2,
@@ -555,10 +584,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           ),
                           GestureDetector(
                             onTap: () => widget.onNavigateToTab?.call(1),
-                            child: const Text(
+                            child: Text(
                               'View All →',
                               style: TextStyle(
-                                color: AppColors.forestGreen,
+                                color: activeService.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -569,23 +598,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       const SizedBox(height: 12),
 
                       if (categoryState.isLoading && categoryState.categories.isEmpty)
-                        const SizedBox(
+                        SizedBox(
                           height: 104,
                           child: Center(
                             child: SizedBox(
                               width: 24,
                               height: 24,
-                              child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.forestGreen),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: activeService.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                              ),
                             ),
                           ),
                         )
                       else if (categoryState.categories.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16.0),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16.0),
                           child: Center(
                             child: Text(
-                              'Loading farm categories...',
-                              style: TextStyle(color: Color(0xFF6E8072), fontSize: 13),
+                              activeService.isKc
+                                  ? 'Loading Kari & Catch categories...'
+                                  : 'Loading farm categories...',
+                              style: TextStyle(color: activeService.textSecondary, fontSize: 13),
                             ),
                           ),
                         )
@@ -617,11 +651,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       if (coupons.isNotEmpty) ...[
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: const [
+                          children: [
                             Text(
-                              'Offers for You',
+                              activeService.isKc ? 'Kari & Catch Offers' : 'Offers for You',
                               style: TextStyle(
-                                color: AppColors.forestGreen,
+                                color: activeService.textPrimary,
                                 fontWeight: FontWeight.w800,
                                 fontSize: 18,
                                 letterSpacing: -0.2,
@@ -637,7 +671,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                             itemCount: coupons.length,
                             separatorBuilder: (_, __) => const SizedBox(width: 12),
                             itemBuilder: (context, index) {
-                              return _buildCouponCard(coupons[index]);
+                              return _buildCouponCard(coupons[index], activeService);
                             },
                           ),
                         ),
@@ -648,10 +682,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
-                            'Featured Products',
+                          Text(
+                            activeService.isKc ? 'Popular Cuts & Catch' : 'Featured Products',
                             style: TextStyle(
-                              color: AppColors.forestGreen,
+                              color: activeService.textPrimary,
                               fontWeight: FontWeight.w800,
                               fontSize: 18,
                               letterSpacing: -0.2,
@@ -664,10 +698,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                 MaterialPageRoute(builder: (_) => const ProductsListScreen()),
                               );
                             },
-                            child: const Text(
+                            child: Text(
                               'View All →',
                               style: TextStyle(
-                                color: AppColors.forestGreen,
+                                color: activeService.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                                 fontWeight: FontWeight.w700,
                                 fontSize: 13,
                               ),
@@ -678,9 +712,15 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       const SizedBox(height: 12),
 
                       if (productState.isLoading && products.isEmpty)
-                        const SizedBox(
+                        SizedBox(
                           height: 120,
-                          child: Center(child: LoadingIndicator(message: 'Loading farm products...')),
+                          child: Center(
+                            child: LoadingIndicator(
+                              message: activeService.isKc
+                                  ? 'Loading fresh cuts & seafood...'
+                                  : 'Loading farm products...',
+                            ),
+                          ),
                         )
                       else if (productState.errorMessage != null && products.isEmpty)
                         Padding(
@@ -689,12 +729,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.cloud_off_rounded, size: 40, color: Color(0xFF6E8072)),
+                                Icon(Icons.cloud_off_rounded, size: 40, color: activeService.textSecondary),
                                 const SizedBox(height: 8),
                                 Text(
                                   productState.errorMessage!,
                                   textAlign: TextAlign.center,
-                                  style: const TextStyle(color: Color(0xFF6E8072), fontSize: 13),
+                                  style: TextStyle(color: activeService.textSecondary, fontSize: 13),
                                 ),
                                 const SizedBox(height: 12),
                                 ElevatedButton.icon(
@@ -702,8 +742,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                                   icon: const Icon(Icons.refresh, size: 16),
                                   label: const Text('Retry'),
                                   style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.forestGreen,
-                                    foregroundColor: Colors.white,
+                                    backgroundColor: activeService.buttonBg,
+                                    foregroundColor: activeService.buttonFg,
                                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                                   ),
                                 ),
@@ -712,12 +752,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                           ),
                         )
                       else if (products.isEmpty)
-                        const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 24.0),
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 24.0),
                           child: Center(
                             child: Text(
-                              'No products available right now.',
-                              style: TextStyle(color: Color(0xFF6E8072), fontSize: 13),
+                              activeService.isKc
+                                  ? 'No Kari & Catch items available right now.'
+                                  : 'No products available right now.',
+                              style: TextStyle(color: activeService.textSecondary, fontSize: 13),
                             ),
                           ),
                         )
@@ -943,8 +985,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   }
 
   // Offer / Coupon Card
-  Widget _buildCouponCard(dynamic coupon) {
-    final code = coupon.code?.toString() ?? 'THULIRVA';
+  Widget _buildCouponCard(dynamic coupon, ThulirvaService svc) {
+    final isKc = svc.isKc;
+    final code = coupon.code?.toString() ?? (isKc ? 'KARI&CATCH' : 'THULIRVA');
     final badge = coupon.discountBadgeText?.toString() ?? 'OFFER';
     final desc = coupon.description?.toString() ?? 'Special discount';
     final expiry = coupon.expiryDate?.toString() ?? 'Limited time';
@@ -953,12 +996,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
       width: 250,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: svc.cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5EDE2), width: 1.2),
+        border: Border.all(color: svc.borderColor, width: 1.2),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withValues(alpha: isKc ? 0.35 : 0.03),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -974,13 +1017,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE9B43B),
+                  color: isKc ? const Color(0xFFD6A85F) : const Color(0xFFE9B43B),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   badge,
-                  style: const TextStyle(
-                    color: Color(0xFF174B36),
+                  style: TextStyle(
+                    color: isKc ? const Color(0xFF101010) : const Color(0xFF174B36),
                     fontWeight: FontWeight.w900,
                     fontSize: 11,
                   ),
@@ -991,24 +1034,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFEDF7EB),
+                    color: isKc ? const Color(0xFF191919) : const Color(0xFFEDF7EB),
                     borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.forestGreen, width: 0.8),
+                    border: Border.all(
+                      color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      width: 0.8,
+                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
                         code,
-                        style: const TextStyle(
-                          color: AppColors.forestGreen,
+                        style: TextStyle(
+                          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                           fontWeight: FontWeight.w800,
                           fontSize: 11,
                           fontFamily: 'monospace',
                         ),
                       ),
                       const SizedBox(width: 4),
-                      const Icon(Icons.copy, size: 11, color: AppColors.forestGreen),
+                      Icon(Icons.copy, size: 11, color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
                     ],
                   ),
                 ),
@@ -1017,17 +1063,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
           ),
           Text(
             desc,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF3B5B44),
+              color: svc.textPrimary,
             ),
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
           ),
           Text(
             'Valid till $expiry',
-            style: const TextStyle(fontSize: 10, color: Color(0xFF8A9A7A)),
+            style: TextStyle(fontSize: 10, color: svc.textSecondary),
           ),
         ],
       ),
@@ -1070,7 +1116,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'No products matching "$_searchQuery". Try "milk", "ghee", "paneer", or "curd".',
+                      ref.read(activeServiceProvider).isKc
+                          ? 'No items matching "$_searchQuery". Try "chicken", "mutton", "fish", or "prawns".'
+                          : 'No products matching "$_searchQuery". Try "milk", "ghee", "paneer", or "curd".',
                       style: const TextStyle(fontSize: 12.5, color: Color(0xFF6E8072), fontWeight: FontWeight.w500),
                     ),
                   ),

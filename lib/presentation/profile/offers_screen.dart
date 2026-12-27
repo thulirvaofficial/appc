@@ -6,6 +6,7 @@ import '../../core/constants/app_typography.dart';
 import '../../data/models/coupon_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/coupon_provider.dart';
+import '../../providers/service_provider.dart';
 
 class OffersScreen extends ConsumerStatefulWidget {
   const OffersScreen({super.key});
@@ -55,53 +56,29 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final couponState = ref.watch(couponProvider);
     final cartState = ref.watch(cartProvider);
     final coupons = couponState.coupons;
     final hasCoupon = cartState.appliedCouponCode != null;
 
-    final defaultCoupons = [
-      CouponModel(
-        id: 1,
-        code: 'THULIRVA10',
-        description: 'Get 10% instant discount on all pure fresh milk & dairy orders.',
-        discountType: 'percent',
-        discountValue: 10,
-        minOrder: 199,
-        expiryDate: '31 Dec 2026',
-      ),
-      CouponModel(
-        id: 2,
-        code: 'FARM50',
-        description: 'Flat ₹50 OFF on orders above ₹499. Valid on raw bilona ghee and paneer.',
-        discountType: 'flat',
-        discountValue: 50,
-        minOrder: 499,
-        expiryDate: '31 Dec 2026',
-      ),
-      CouponModel(
-        id: 3,
-        code: 'FREESHIP',
-        description: 'Free doorstep early morning delivery across all serviceable PIN codes.',
-        discountType: 'flat',
-        discountValue: 40,
-        minOrder: 150,
-        expiryDate: '31 Dec 2026',
-      ),
-    ];
-
-    final displayCoupons = coupons.isNotEmpty ? coupons : defaultCoupons;
+    final displayCoupons = coupons;
 
     return Scaffold(
-      backgroundColor: AppColors.lightCream,
+      backgroundColor: svc.canvasColor,
       appBar: AppBar(
-        title: Text('Offers & Promo Codes', style: AppTypography.displaySmall.copyWith(fontSize: 18)),
-        backgroundColor: Colors.white,
+        iconTheme: IconThemeData(color: svc.textPrimary),
+        title: Text(
+          isKc ? 'Kari & Catch Offers' : 'Offers & Promo Codes',
+          style: AppTypography.displaySmall.copyWith(fontSize: 18, color: svc.textPrimary),
+        ),
+        backgroundColor: svc.headerColor,
         elevation: 0,
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.forestGreen,
+          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
           onRefresh: () => ref.read(couponProvider.notifier).fetchCoupons(),
           child: ListView(
             padding: const EdgeInsets.all(16),
@@ -110,12 +87,12 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: svc.cardColor,
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: const Color(0xFFE5EDE2), width: 1.2),
+                  border: Border.all(color: svc.borderColor, width: 1.2),
                   boxShadow: [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.03),
+                      color: Colors.black.withValues(alpha: isKc ? 0.3 : 0.03),
                       blurRadius: 8,
                       offset: const Offset(0, 2),
                     ),
@@ -124,9 +101,9 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Have a Promo Code?',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.forestGreen),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: svc.textPrimary),
                     ),
                     const SizedBox(height: 10),
                     Row(
@@ -137,25 +114,37 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                             child: TextField(
                               controller: _codeCtrl,
                               textCapitalization: TextCapitalization.characters,
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, letterSpacing: 0.8),
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                                letterSpacing: 0.8,
+                                color: svc.textPrimary,
+                              ),
                               decoration: InputDecoration(
                                 hintText: 'Enter Coupon Code',
-                                hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFA0AFA2)),
-                                prefixIcon: const Icon(Icons.discount_outlined, color: AppColors.forestGreen, size: 20),
+                                hintStyle: TextStyle(fontSize: 12, color: svc.textSecondary),
+                                prefixIcon: Icon(
+                                  Icons.discount_outlined,
+                                  color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                                  size: 20,
+                                ),
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                 filled: true,
-                                fillColor: const Color(0xFFFAF7EE),
+                                fillColor: isKc ? const Color(0xFF191919) : const Color(0xFFFAF7EE),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: Color(0xFFD4E5CF)),
+                                  borderSide: BorderSide(color: svc.borderColor),
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: Color(0xFFD4E5CF)),
+                                  borderSide: BorderSide(color: svc.borderColor),
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(color: AppColors.forestGreen, width: 1.5),
+                                  borderSide: BorderSide(
+                                    color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                                    width: 1.5,
+                                  ),
                                 ),
                               ),
                               onSubmitted: _applyCustomCode,
@@ -168,14 +157,18 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                           child: ElevatedButton(
                             onPressed: _isVerifying ? null : () => _applyCustomCode(_codeCtrl.text),
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.forestGreen,
-                              foregroundColor: Colors.white,
+                              backgroundColor: svc.buttonBg,
+                              foregroundColor: svc.buttonFg,
                               elevation: 0,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               padding: const EdgeInsets.symmetric(horizontal: 18),
                             ),
                             child: _isVerifying
-                                ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                                ? SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: svc.buttonFg),
+                                  )
                                 : const Text('APPLY', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12)),
                           ),
                         ),
@@ -186,29 +179,42 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFEDF7EB),
+                          color: isKc ? const Color(0xFF191919) : const Color(0xFFEDF7EB),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: const Color(0xFFC8E6C9)),
+                          border: Border.all(color: isKc ? const Color(0xFFD6A85F) : const Color(0xFFC8E6C9)),
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Row(
-                              children: [
-                                const Icon(Icons.check_circle, color: Color(0xFF2E7D32), size: 18),
-                                const SizedBox(width: 8),
-                                Text(
-                                  '✓ "${cartState.appliedCouponCode}" Applied (-₹${cartState.discountAmount.toStringAsFixed(0)})',
-                                  style: const TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.w700, fontSize: 12),
-                                ),
-                              ],
+                            Expanded(
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_circle,
+                                    color: isKc ? const Color(0xFFD6A85F) : const Color(0xFF2E7D32),
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      '"${cartState.appliedCouponCode}" Applied (-₹${cartState.discountAmount.toStringAsFixed(0)})',
+                                      style: TextStyle(
+                                        color: isKc ? const Color(0xFFD6A85F) : const Color(0xFF2E7D32),
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12,
+                                      ),
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                             InkWell(
                               onTap: () {
                                 ref.read(cartProvider.notifier).removeCoupon();
                                 _codeCtrl.clear();
                               },
-                              child: const Text('Remove', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700, fontSize: 11)),
+                              child: const Text('Remove', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700, fontSize: 11)),
                             ),
                           ],
                         ),
@@ -219,13 +225,44 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
               ),
               const SizedBox(height: 20),
 
-              const Text(
+              Text(
                 'Available Offers',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestGreen),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary),
               ),
               const SizedBox(height: 12),
 
-              ...displayCoupons.map((coupon) => _buildCouponCard(context, ref, coupon, cartState)),
+              if (displayCoupons.isEmpty)
+                Container(
+                  padding: const EdgeInsets.all(24),
+                  decoration: BoxDecoration(
+                    color: svc.cardColor,
+                    borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
+                    border: Border.all(color: svc.borderColor),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.local_offer_outlined,
+                        size: 36,
+                        color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        isKc ? 'No active Kari & Catch coupons right now' : 'No active offers right now',
+                        style: TextStyle(color: svc.textPrimary, fontWeight: FontWeight.w700, fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Check back soon for fresh deals and seasonal discounts.',
+                        style: TextStyle(color: svc.textSecondary, fontSize: 12),
+                        textAlign: TextAlign.center,
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ...displayCoupons.map((coupon) => _buildCouponCard(context, ref, coupon, cartState, svc)),
             ],
           ),
         ),
@@ -233,22 +270,25 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
     );
   }
 
-  Widget _buildCouponCard(BuildContext context, WidgetRef ref, CouponModel coupon, CartState cartState) {
+  Widget _buildCouponCard(BuildContext context, WidgetRef ref, CouponModel coupon, CartState cartState, ThulirvaService svc) {
+    final isKc = svc.isKc;
     final isApplied = cartState.appliedCouponCode?.toUpperCase() == coupon.code.toUpperCase();
 
     return Container(
       margin: const EdgeInsets.only(bottom: 14),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: svc.cardColor,
         borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
         border: Border.all(
-          color: isApplied ? const Color(0xFF81C784) : AppColors.softGreen,
+          color: isApplied
+              ? (isKc ? const Color(0xFFD6A85F) : const Color(0xFF81C784))
+              : svc.borderColor,
           width: isApplied ? 1.8 : 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: AppColors.forestGreen.withValues(alpha: 0.04),
+            color: (isKc ? Colors.black : AppColors.forestGreen).withValues(alpha: isKc ? 0.3 : 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -263,14 +303,14 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.paleGreen,
+                  color: isKc ? const Color(0xFF191919) : AppColors.paleGreen,
                   borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppColors.softGreen),
+                  border: Border.all(color: isKc ? const Color(0xFFD6A85F) : AppColors.softGreen),
                 ),
                 child: Text(
                   coupon.discountBadgeText,
-                  style: const TextStyle(
-                    color: AppColors.forestGreen,
+                  style: TextStyle(
+                    color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                     fontWeight: FontWeight.w800,
                     fontSize: 12,
                   ),
@@ -278,38 +318,38 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
               ),
               Text(
                 coupon.minOrder > 0 ? 'Min Order: ₹${coupon.minOrder.toInt()}' : 'No Min Order',
-                style: const TextStyle(color: AppColors.textLight, fontSize: 11.5, fontWeight: FontWeight.w600),
+                style: TextStyle(color: svc.textSecondary, fontSize: 11.5, fontWeight: FontWeight.w600),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             coupon.description,
-            style: AppTypography.titleSmall.copyWith(fontSize: 13.5),
+            style: AppTypography.titleSmall.copyWith(fontSize: 13.5, color: svc.textPrimary),
           ),
           const SizedBox(height: 4),
           Text(
             'Valid till ${coupon.expiryDate}',
-            style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted, fontSize: 11),
+            style: AppTypography.bodySmall.copyWith(color: svc.textSecondary, fontSize: 11),
           ),
           const SizedBox(height: 12),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
-              color: AppColors.lightCream,
+              color: isKc ? const Color(0xFF191919) : AppColors.lightCream,
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.border),
+              border: Border.all(color: svc.borderColor),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
                   coupon.code,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'monospace',
                     fontWeight: FontWeight.w800,
                     fontSize: 15,
-                    color: AppColors.forestGreen,
+                    color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                     letterSpacing: 1,
                   ),
                 ),
@@ -317,10 +357,17 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE8F5E9),
+                      color: isKc ? const Color(0xFFD6A85F) : const Color(0xFFE8F5E9),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text('✓ APPLIED', style: TextStyle(color: Color(0xFF2E7D32), fontWeight: FontWeight.w800, fontSize: 11)),
+                    child: Text(
+                      '✓ APPLIED',
+                      style: TextStyle(
+                        color: isKc ? const Color(0xFF101010) : const Color(0xFF2E7D32),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11,
+                      ),
+                    ),
                   )
                 else
                   ElevatedButton(
@@ -329,8 +376,8 @@ class _OffersScreenState extends ConsumerState<OffersScreen> {
                       _applyCustomCode(coupon.code);
                     },
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.forestGreen,
-                      foregroundColor: Colors.white,
+                      backgroundColor: svc.buttonBg,
+                      foregroundColor: svc.buttonFg,
                       elevation: 0,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),

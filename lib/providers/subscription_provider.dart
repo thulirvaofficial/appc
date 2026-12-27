@@ -5,6 +5,7 @@ import '../core/storage/storage_service.dart';
 import '../data/models/subscription_model.dart';
 import 'api_provider.dart';
 import 'auth_provider.dart';
+import 'service_provider.dart';
 
 class SubscriptionState {
   final List<SubscriptionModel> subscriptions;
@@ -45,14 +46,30 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   final Ref ref;
 
   SubscriptionNotifier(this.ref) : super(SubscriptionState()) {
-    _loadCachedSubscriptions();
-    fetchPlans();
-    fetchSubscriptions();
+    if (!ref.read(activeServiceProvider).isKc) {
+      _loadCachedSubscriptions();
+      fetchPlans();
+      fetchSubscriptions();
+    }
 
-    // Re-fetch subscriptions whenever user auth changes
+    // Re-fetch subscriptions whenever user auth changes (Daily Essentials only)
     ref.listen<AuthState>(authProvider, (previous, next) {
+      if (ref.read(activeServiceProvider).isKc) return;
       if (previous?.user?.id != next.user?.id || (previous?.user == null && next.user != null)) {
         fetchSubscriptions();
+      }
+    });
+
+    // Clear subscriptions immediately on KC; reload on Thulirva
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) {
+        if (next.isKc) {
+          state = SubscriptionState(plans: const [], subscriptions: const [], isLoading: false);
+        } else {
+          _loadCachedSubscriptions();
+          fetchPlans();
+          fetchSubscriptions();
+        }
       }
     });
   }
@@ -74,6 +91,10 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   }
 
   Future<void> fetchPlans() async {
+    if (ref.read(activeServiceProvider).isKc) {
+      state = state.copyWith(plans: const [], isLoading: false);
+      return;
+    }
     state = state.copyWith(isLoading: true);
     try {
       final api = ref.read(apiClientProvider);
@@ -154,6 +175,10 @@ class SubscriptionNotifier extends StateNotifier<SubscriptionState> {
   }
 
   Future<void> fetchSubscriptions({String? explicitIdent}) async {
+    if (ref.read(activeServiceProvider).isKc) {
+      state = state.copyWith(subscriptions: const [], isLoading: false);
+      return;
+    }
     final authUser = ref.read(authProvider).user;
     final cachedUser = StorageService.getUser();
 

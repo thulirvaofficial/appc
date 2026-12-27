@@ -10,10 +10,12 @@ import '../providers/current_tab_provider.dart';
 import '../providers/notification_provider.dart';
 import '../providers/order_provider.dart';
 import '../providers/product_provider.dart';
+import '../providers/service_provider.dart';
 import 'cart/cart_screen.dart';
 import 'categories/categories_screen.dart';
 import 'home/home_screen.dart';
 import 'orders/my_orders_screen.dart';
+import 'products/products_list_screen.dart';
 import 'profile/profile_screen.dart';
 import 'subscriptions/subscriptions_screen.dart';
 import 'widgets/app_update_dialog.dart';
@@ -116,15 +118,27 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
   @override
   Widget build(BuildContext context) {
     final syncedTab = ref.watch(currentTabProvider);
+    final activeService = ref.watch(activeServiceProvider);
+    final isKc = activeService.isKc;
     final cartCount = ref.watch(cartProvider).totalItemCount;
     if (syncedTab != _currentIndex) {
       _currentIndex = syncedTab;
     }
 
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != null && prev != next && _currentIndex == 2) {
+        ref.read(currentTabProvider.notifier).state = 0;
+        if (mounted) setState(() => _currentIndex = 0);
+      }
+    });
+
     final screens = [
       HomeScreen(onOpenDrawer: openDrawer, onNavigateToTab: _onTabTapped),
       CategoriesScreen(onNavigateToTab: _onTabTapped),
-      SubscriptionsScreen(onNavigateToTab: _onTabTapped),
+      if (isKc)
+        const ProductsListScreen(titleOverride: 'Search Cuts & Seafood')
+      else
+        SubscriptionsScreen(onNavigateToTab: _onTabTapped),
       MyOrdersScreen(onShopNow: () => _onTabTapped(0)),
       ProfileScreen(onSelectTab: _onTabTapped),
     ];
@@ -143,7 +157,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
       },
       child: Scaffold(
         key: _scaffoldKey,
-        backgroundColor: AppColors.lightCream,
+        backgroundColor: activeService.canvasColor,
         drawer: SideMenuDrawer(onSelectTab: _onTabTapped),
         body: IndexedStack(
           index: _currentIndex,
@@ -151,13 +165,13 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           heroTag: 'thulirva_cart_fab',
-          tooltip: 'Open Shopping Cart',
-          backgroundColor: const Color(0xFF164C38),
-          foregroundColor: const Color(0xFFF4DE93),
+          tooltip: isKc ? 'Open Kari & Catch Cart' : 'Open Shopping Cart',
+          backgroundColor: isKc ? const Color(0xFFD6A85F) : const Color(0xFF164C38),
+          foregroundColor: isKc ? const Color(0xFF101010) : const Color(0xFFF4DE93),
           elevation: 4,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(28),
-            side: const BorderSide(color: AppColors.gold, width: 1.2),
+            side: BorderSide(color: isKc ? const Color(0xFF65512C) : AppColors.gold, width: 1.2),
           ),
           extendedPadding: const EdgeInsets.symmetric(horizontal: 16),
           icon: Badge(
@@ -169,7 +183,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
             ),
             child: const Icon(Icons.shopping_cart_rounded, size: 20),
           ),
-          label: const Text('Cart', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+          label: const Text('Cart', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13)),
           onPressed: () {
             Navigator.push(
               context,
@@ -179,11 +193,11 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
         ),
         bottomNavigationBar: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: const Border(top: BorderSide(color: Color(0xFFE5EDE2), width: 1)),
+          color: isKc ? const Color(0xFF191919) : Colors.white,
+          border: Border(top: BorderSide(color: isKc ? const Color(0xFF65512C) : const Color(0xFFE5EDE2), width: 1)),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forestGreen.withValues(alpha: 0.05),
+              color: isKc ? Colors.black.withValues(alpha: 0.45) : AppColors.forestGreen.withValues(alpha: 0.05),
               blurRadius: 10,
               offset: const Offset(0, -3),
             ),
@@ -201,30 +215,43 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
                   label: 'Home',
                   icon: Icons.home_outlined,
                   activeIcon: Icons.home_rounded,
+                  service: activeService,
                 ),
                 _buildNavItem(
                   index: 1,
                   label: 'Categories',
                   icon: Icons.grid_view_outlined,
                   activeIcon: Icons.grid_view_rounded,
+                  service: activeService,
                 ),
-                _buildNavItem(
-                  index: 2,
-                  label: 'Subscriptions',
-                  icon: Icons.calendar_month_outlined,
-                  activeIcon: Icons.calendar_month_rounded,
-                ),
+                isKc
+                    ? _buildNavItem(
+                        index: 2,
+                        label: 'Search',
+                        icon: Icons.search_outlined,
+                        activeIcon: Icons.search_rounded,
+                        service: activeService,
+                      )
+                    : _buildNavItem(
+                        index: 2,
+                        label: 'Subscriptions',
+                        icon: Icons.calendar_month_outlined,
+                        activeIcon: Icons.calendar_month_rounded,
+                        service: activeService,
+                      ),
                 _buildNavItem(
                   index: 3,
                   label: 'Orders',
                   icon: Icons.receipt_long_outlined,
                   activeIcon: Icons.receipt_long_rounded,
+                  service: activeService,
                 ),
                 _buildNavItem(
                   index: 4,
                   label: 'Profile',
                   icon: Icons.person_outline_rounded,
                   activeIcon: Icons.person_rounded,
+                  service: activeService,
                 ),
               ],
             ),
@@ -240,6 +267,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
     required String label,
     required IconData icon,
     required IconData activeIcon,
+    required ThulirvaService service,
     int badgeCount = 0,
   }) {
     final isSelected = _currentIndex == index;
@@ -258,7 +286,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 5),
           decoration: BoxDecoration(
-            color: isSelected ? const Color(0xFFDDF0D6) : Colors.transparent,
+            color: isSelected ? service.navSelectedBg : Colors.transparent,
             borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
@@ -273,7 +301,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
                 ),
                 child: Icon(
                   isSelected ? activeIcon : icon,
-                  color: isSelected ? AppColors.forestGreen : const Color(0xFF6E8072),
+                  color: isSelected ? service.navActiveColor : service.navInactiveColor,
                   size: 20,
                 ),
               ),
@@ -283,7 +311,7 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
-                  color: isSelected ? AppColors.forestGreen : const Color(0xFF6E8072),
+                  color: isSelected ? service.navActiveColor : service.navInactiveColor,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

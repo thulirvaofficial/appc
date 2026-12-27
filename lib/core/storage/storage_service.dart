@@ -170,11 +170,17 @@ class StorageService {
     await _prefs?.remove('thulirva_cached_subscriptions');
   }
 
-  // Full Auth Session Cleanup
+  // Full Auth Session Cleanup (clear both service-scoped carts & subscriptions)
   static Future<void> clearAuthSession({String? userId}) async {
     await deleteToken();
     await deleteUser();
     await deleteCart(userId: userId);
+    if (userId != null && userId.isNotEmpty) {
+      await _prefs?.remove('thulirva_cart_${userId}_daily_essentials');
+      await _prefs?.remove('thulirva_cart_${userId}_meat_seafood');
+    }
+    await _prefs?.remove('thulirva_cart_guest_daily_essentials');
+    await _prefs?.remove('thulirva_cart_guest_meat_seafood');
     await deleteSubscriptions(userId: userId);
     await _prefs?.remove('thulirva_guest_cart');
     await _prefs?.remove('thulirva_mobile_cart');

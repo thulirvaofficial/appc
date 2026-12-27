@@ -63,6 +63,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _selectedDeliverySlotTime = '06:00 AM – 07:00 AM';
   String _selectedDeliverySlotDisplay = 'Morning Delivery (06:00 AM – 07:00 AM)';
   String? _selectedDeliveryDateStr;
+  List<String> _availableDeliveryDates = [];
   List<Map<String, dynamic>> _availableDeliverySlots = [];
 
   final TextEditingController _utrController = TextEditingController();
@@ -146,6 +147,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
             setState(() {
               _deliveryTimeSelectionEnabled = true;
               _deliveryMode = 'meat_preorder';
+              _availableDeliveryDates = availDates;
               if (availDates.isNotEmpty) {
                 _selectedDeliveryDateStr = mData['selected_date']?.toString() ?? availDates.first;
               }
@@ -737,23 +739,26 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final deliveryFee = isPickup ? 0.0 : cartState.deliveryCharge;
     final calculatedGrandTotal = cartState.subtotal - cartState.discountAmount + deliveryFee + cartState.tipAmount;
 
+    final activeSvc = ref.watch(activeServiceProvider);
+    final isKc = activeSvc.isKc;
+
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: activeSvc.canvasColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.forestGreen),
+          icon: Icon(Icons.arrow_back, color: activeSvc.textPrimary),
           onPressed: () => Navigator.pop(context),
         ),
-        title: const Text(
-          'Checkout',
+        title: Text(
+          isKc ? 'Kari & Catch Pre-Order' : 'Checkout',
           style: TextStyle(
-            color: AppColors.forestGreen,
+            color: activeSvc.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w800,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.transparent,
+        backgroundColor: activeSvc.headerColor,
         elevation: 0,
       ),
       body: Column(
@@ -1971,56 +1976,197 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       return const SizedBox.shrink();
     }
 
+    final isKc = ref.read(activeServiceProvider).isKc;
     final slots = _availableDeliverySlots.isNotEmpty
         ? _availableDeliverySlots
-        : [
-            {
-              'id': 'morning',
-              'name': 'Morning Delivery',
-              'start_time': '06:00 AM',
-              'end_time': '07:00 AM',
-              'display_text': 'Morning Delivery (06:00 AM – 07:00 AM)',
-            },
-            {
-              'id': 'evening',
-              'name': 'Evening Delivery',
-              'start_time': '06:00 PM',
-              'end_time': '07:00 PM',
-              'display_text': 'Evening Delivery (06:00 PM – 07:00 PM)',
-            },
-          ];
+        : (isKc
+            ? <Map<String, dynamic>>[]
+            : [
+                {
+                  'id': 'morning',
+                  'name': 'Morning Delivery',
+                  'start_time': '06:00 AM',
+                  'end_time': '07:00 AM',
+                  'display_text': 'Morning Delivery (06:00 AM – 07:00 AM)',
+                },
+                {
+                  'id': 'evening',
+                  'name': 'Evening Delivery',
+                  'start_time': '06:00 PM',
+                  'end_time': '07:00 PM',
+                  'display_text': 'Evening Delivery (06:00 PM – 07:00 PM)',
+                },
+              ]);
+
+    final cardColor = isKc ? const Color(0xFF222222) : Colors.white;
+    final borderColor = isKc ? const Color(0xFF65512C) : const Color(0xFFE5EDE2);
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final textPrimary = isKc ? const Color(0xFFF8F4E9) : AppColors.forestGreen;
+    final textMuted = isKc ? const Color(0xFFBDB8AC) : const Color(0xFF6B7280);
 
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5EDE2)),
+        border: Border.all(color: borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
-            children: const [
-              Icon(Icons.schedule_rounded, color: AppColors.forestGreen, size: 20),
-              SizedBox(width: 8),
+            children: [
+              Icon(Icons.schedule_rounded, color: accent, size: 20),
+              const SizedBox(width: 8),
               Text(
-                'Select Delivery Schedule *',
-                style: TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.forestGreen,
-                ),
+                isKc ? 'Select Pre-Order Date & Slot *' : 'Select Delivery Schedule *',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: textPrimary),
               ),
             ],
           ),
           const SizedBox(height: 6),
-          const Text(
-            'Choose your preferred delivery time window for this order:',
-            style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+          Text(
+            isKc
+                ? 'Choose your preferred fresh cut delivery date and time slot:'
+                : 'Choose your preferred delivery time window for this order:',
+            style: TextStyle(fontSize: 12, color: textMuted),
           ),
+          if (isKc && _availableDeliveryDates.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(
+              'Delivery Date',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: textPrimary),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              height: 36,
+              child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: _availableDeliveryDates.length,
+                separatorBuilder: (_, __) => const SizedBox(width: 8),
+                itemBuilder: (context, idx) {
+                  final d = _availableDeliveryDates[idx];
+                  final isSel = _selectedDeliveryDateStr == d;
+                  return ChoiceChip(
+                    label: Text(d),
+                    selected: isSel,
+                    onSelected: (_) async {
+                      setState(() => _selectedDeliveryDateStr = d);
+                      try {
+                        final api = ref.read(apiClientProvider);
+                        final res = await api.get('/api/meat/config', queryParameters: {'date': d});
+                        if (mounted && res.data is Map && res.data['success'] == true) {
+                          final rawSlots = res.data['slots'] as List<dynamic>? ?? [];
+                          setState(() {
+                            _availableDeliverySlots = rawSlots.map((s) {
+                              final map = Map<String, dynamic>.from(s as Map);
+                              map['name'] = map['slot_label'] ?? 'Pre-Order Slot';
+                              map['display_text'] = '${map['slot_label']} (${map['remaining_capacity'] ?? 0} left)';
+                              return map;
+                            }).toList();
+                            if (_availableDeliverySlots.isNotEmpty) {
+                              final open = _availableDeliverySlots.firstWhere(
+                                (s) => s['is_full'] != true,
+                                orElse: () => _availableDeliverySlots.first,
+                              );
+                              _selectedDeliverySlotId = open['id']?.toString() ?? '1';
+                              _selectedDeliverySlotName = open['name']?.toString() ?? 'Slot';
+                              _selectedDeliverySlotTime = '${open['start_time']} – ${open['end_time']}';
+                              _selectedDeliverySlotDisplay = open['display_text']?.toString() ?? _selectedDeliverySlotName;
+                            }
+                          });
+                        }
+                      } catch (_) {}
+                    },
+                    selectedColor: const Color(0xFFD6A85F),
+                    backgroundColor: const Color(0xFF191919),
+                    labelStyle: TextStyle(
+                      color: isSel ? const Color(0xFF101010) : const Color(0xFFF8F4E9),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    side: BorderSide(color: isSel ? const Color(0xFFD6A85F) : const Color(0xFF65512C)),
+                    showCheckmark: false,
+                  );
+                },
+              ),
+            ),
+          ],
           const SizedBox(height: 12),
-          if (_deliveryMode == '24x7') ...[
+          if (_deliveryMode == 'meat_preorder') ...[
+            if (slots.isEmpty)
+              Text(
+                'No pre-order slots available for the selected date.',
+                style: TextStyle(fontSize: 12, color: textMuted),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: slots.map((s) {
+                  final id = s['id']?.toString() ?? '';
+                  final isFull = s['is_full'] == true;
+                  final label = s['name']?.toString() ?? s['slot_label']?.toString() ?? 'Slot';
+                  final remaining = s['remaining_capacity'];
+                  final isSelected = _selectedDeliverySlotId == id && !isFull;
+
+                  return GestureDetector(
+                    onTap: isFull
+                        ? null
+                        : () {
+                            setState(() {
+                              _selectedDeliverySlotId = id;
+                              _selectedDeliverySlotName = label;
+                              _selectedDeliverySlotTime = '${s['start_time']} – ${s['end_time']}';
+                              _selectedDeliverySlotDisplay = s['display_text']?.toString() ?? label;
+                            });
+                          },
+                    child: Container(
+                      width: 152,
+                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: isFull
+                            ? const Color(0xFF1A1A1A)
+                            : (isSelected ? const Color(0xFF2A2215) : const Color(0xFF191919)),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: isFull
+                              ? Colors.grey.shade800
+                              : (isSelected ? const Color(0xFFD6A85F) : const Color(0xFF65512C)),
+                          width: isSelected ? 1.8 : 1,
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            label,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w800,
+                              color: isFull ? Colors.grey : const Color(0xFFF8F4E9),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            isFull
+                                ? 'Slot Full'
+                                : (remaining != null ? '$remaining slots left' : 'Available'),
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w600,
+                              color: isFull ? Colors.redAccent : const Color(0xFFD6A85F),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+          ] else if (_deliveryMode == '24x7') ...[
             DropdownButtonFormField<String>(
               value: slots.any((s) => s['id']?.toString() == _selectedDeliverySlotId)
                   ? _selectedDeliverySlotId

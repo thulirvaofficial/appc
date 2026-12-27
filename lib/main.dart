@@ -7,6 +7,7 @@ import 'core/storage/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'presentation/common/connectivity_wrapper.dart';
 import 'presentation/splash/splash_screen.dart';
+import 'providers/service_provider.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -42,16 +43,19 @@ void main() async {
   );
 }
 
-class ThulirvaCustomerApp extends StatelessWidget {
+class ThulirvaCustomerApp extends ConsumerWidget {
   const ThulirvaCustomerApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final activeService = ref.watch(activeServiceProvider);
+    final isKc = activeService.isKc;
+
     return MaterialApp(
       navigatorKey: rootNavigatorKey,
-      title: 'THULIRVA',
+      title: isKc ? 'KARI & CATCH' : 'THULIRVA',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.lightTheme,
+      theme: isKc ? AppTheme.kcDarkTheme : AppTheme.lightTheme,
       builder: (context, child) => ConnectivityWrapper(child: child ?? const SizedBox.shrink()),
       home: const SplashScreen(),
     );

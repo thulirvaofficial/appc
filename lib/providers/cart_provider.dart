@@ -118,10 +118,25 @@ class CartNotifier extends StateNotifier<CartState> {
     // Listen to active service switch (Daily Essentials vs Meat & Seafood)
     ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
       if (prev != next) {
-        state = state.copyWith(clearCoupon: true, tipAmount: 0.0, isCustomTip: false);
+        _isCouponOpInProgress = false;
+        _isRevalidating = false;
+        state = state.copyWith(clearCoupon: true, isApplyingCoupon: false, tipAmount: 0.0, isCustomTip: false);
         _loadCart();
       }
     });
+  }
+
+  /// Persisted item count for either service (used for dual-pill badges)
+  int getCartCountForService(ThulirvaService svc) {
+    final active = ref.read(activeServiceProvider);
+    if (svc == active) return state.totalItemCount;
+    final uid = _getCurrentUserId() ?? 'guest';
+    final saved = StorageService.getCart(userId: '${uid}_${svc.apiValue}');
+    int total = 0;
+    for (final e in saved) {
+      if (e is Map) total += int.tryParse((e['quantity'] ?? 1).toString()) ?? 1;
+    }
+    return total;
   }
 
   String _scopedCartKey(String? userId) {
@@ -148,10 +163,11 @@ class CartNotifier extends StateNotifier<CartState> {
     }
     if (saved.isNotEmpty) {
       try {
-        final list = saved.map((e) {
-          final map = Map<String, dynamic>.from(e as Map);
-          return CartItemModel.fromJson(map);
-        }).toList();
+        final activeSvc = ref.read(activeServiceProvider).apiValue;
+        final list = saved
+            .map((e) => CartItemModel.fromJson(Map<String, dynamic>.from(e as Map)))
+            .where((item) => item.product.serviceType.toLowerCase() == activeSvc)
+            .toList();
         state = state.copyWith(items: list);
         return;
       } catch (_) {}
@@ -193,6 +209,11 @@ class CartNotifier extends StateNotifier<CartState> {
   }
 
   void addToCart(ProductModel product, {int quantity = 1, String? variant, ProductVariantModel? variantModel}) {
+    final activeSvc = ref.read(activeServiceProvider).apiValue;
+    if (product.serviceType.toLowerCase() != activeSvc) {
+      // Strictly refuse mixing products across services
+      return;
+    }
     final list = [...state.items];
     final targetId = product.id.toString();
     final effectiveVariantName = variantModel?.name ?? variant ?? (product.variants.isNotEmpty ? product.defaultVariant?.name : null);
@@ -261,6 +282,8 @@ class CartNotifier extends StateNotifier<CartState> {
     _revalidateCouponSilently();
   }
 
+  int _couponReqSeq = 0;
+
   void _revalidateCouponSilently() {
     final code = state.appliedCouponCode;
     if (code == null) return;
@@ -271,6 +294,8 @@ class CartNotifier extends StateNotifier<CartState> {
     // Skip revalidation if a coupon operation is in progress or already revalidating
     if (_isCouponOpInProgress || _isRevalidating) return;
     _isRevalidating = true;
+    final reqSeq = ++_couponReqSeq;
+    final reqSvc = ref.read(activeServiceProvider);
 
     ref.read(apiClientProvider).post(
       ApiEndpoints.validateCoupon,
@@ -278,9 +303,10 @@ class CartNotifier extends StateNotifier<CartState> {
         'code': code,
         'total': state.subtotal,
         'order_amount': state.subtotal,
-        'service_type': ref.read(activeServiceProvider).apiValue,
+        'service_type': reqSvc.apiValue,
       },
     ).then((res) {
+      if (reqSeq != _couponReqSeq || ref.read(activeServiceProvider) != reqSvc) return;
       final data = res.data;
       if (data != null && data['success'] == true && data['valid'] == true) {
         final discount = double.tryParse((data['discount'] ?? 0).toString()) ?? 0.0;
@@ -289,9 +315,10 @@ class CartNotifier extends StateNotifier<CartState> {
         removeCoupon();
       }
     }).catchError((_) {
+      if (reqSeq != _couponReqSeq || ref.read(activeServiceProvider) != reqSvc) return;
       if (state.subtotal <= 0) removeCoupon();
     }).whenComplete(() {
-      _isRevalidating = false;
+      if (reqSeq == _couponReqSeq) _isRevalidating = false;
     });
   }
 
@@ -300,6 +327,8 @@ class CartNotifier extends StateNotifier<CartState> {
     if (clean.isEmpty) return false;
     if (_isCouponOpInProgress) return false;
 
+    final reqSeq = ++_couponReqSeq;
+    final reqSvc = ref.read(activeServiceProvider);
     _isCouponOpInProgress = true;
     state = state.copyWith(isApplyingCoupon: true, couponMessage: null);
     try {
@@ -310,9 +339,13 @@ class CartNotifier extends StateNotifier<CartState> {
           'code': clean,
           'total': state.subtotal,
           'order_amount': state.subtotal,
-          'service_type': ref.read(activeServiceProvider).apiValue,
+          'service_type': reqSvc.apiValue,
         },
       ).timeout(const Duration(seconds: 10));
+
+      if (reqSeq != _couponReqSeq || ref.read(activeServiceProvider) != reqSvc) {
+        return false;
+      }
 
       final data = res.data;
       if (data['success'] == true && data['valid'] == true) {
@@ -333,6 +366,9 @@ class CartNotifier extends StateNotifier<CartState> {
         return false;
       }
     } catch (e) {
+      if (reqSeq != _couponReqSeq || ref.read(activeServiceProvider) != reqSvc) {
+        return false;
+      }
       final errMsg = e.toString().contains('timed out')
           ? 'Network timeout validating coupon. Please try again.'
           : 'Unable to validate coupon with server. Please check connection.';
@@ -343,7 +379,7 @@ class CartNotifier extends StateNotifier<CartState> {
       );
       return false;
     } finally {
-      _isCouponOpInProgress = false;
+      if (reqSeq == _couponReqSeq) _isCouponOpInProgress = false;
     }
   }
 

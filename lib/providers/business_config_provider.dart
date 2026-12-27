@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/constants/api_endpoints.dart';
 import 'api_provider.dart';
+import 'service_provider.dart';
 
 class BusinessConfigState {
   // Delivery Charges
@@ -142,6 +143,19 @@ class BusinessConfigNotifier extends StateNotifier<BusinessConfigState> {
   final Ref ref;
 
   BusinessConfigNotifier(this.ref) : super(const BusinessConfigState()) {
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != null && prev != next) {
+        state = state.copyWith(
+          merchantName: next.isKc ? 'KARI & CATCH' : 'THULIRVA ORGANICS',
+          bannerEnabled: false,
+          bannerHeadline: '',
+          bannerSubtitle: '',
+          bannerImageUrl: '',
+          announcements: const [],
+        );
+        refreshAll();
+      }
+    });
     refreshAll();
   }
 
@@ -210,14 +224,19 @@ class BusinessConfigNotifier extends StateNotifier<BusinessConfigState> {
   }
 
   Future<void> fetchPaymentQr() async {
+    final activeSvc = ref.read(activeServiceProvider);
     try {
       final api = ref.read(apiClientProvider);
-      final res = await api.get(ApiEndpoints.paymentQr);
+      final res = await api.get(
+        ApiEndpoints.paymentQr,
+        queryParameters: {'service_type': activeSvc.apiValue},
+      );
+      if (ref.read(activeServiceProvider) != activeSvc) return;
       if (res.data != null && res.data['success'] == true && res.data['qr'] != null) {
         final qr = res.data['qr'] as Map<String, dynamic>;
         state = state.copyWith(
           upiId: qr['upi_id'] ?? state.upiId,
-          merchantName: qr['merchant_name'] ?? state.merchantName,
+          merchantName: qr['merchant_name'] ?? (activeSvc.isKc ? 'KARI & CATCH' : 'THULIRVA ORGANICS'),
           qrImageUrl: qr['qr_image_url'] ?? state.qrImageUrl,
           isQrActive: qr['is_active'] ?? state.isQrActive,
           qrVersion: (qr['version'] != null) ? (qr['version'] as num).toInt() : state.qrVersion,
@@ -229,9 +248,14 @@ class BusinessConfigNotifier extends StateNotifier<BusinessConfigState> {
   }
 
   Future<void> fetchLaunchBanner() async {
+    final activeSvc = ref.read(activeServiceProvider);
     try {
       final api = ref.read(apiClientProvider);
-      final res = await api.get(ApiEndpoints.launchBanner);
+      final res = await api.get(
+        ApiEndpoints.launchBanner,
+        queryParameters: {'service_type': activeSvc.apiValue},
+      );
+      if (ref.read(activeServiceProvider) != activeSvc) return;
       List<Map<String, dynamic>> eligibleAnnouncements = [];
 
       if (res.data != null && res.data['success'] == true) {
@@ -240,7 +264,13 @@ class BusinessConfigNotifier extends StateNotifier<BusinessConfigState> {
           eligibleAnnouncements = rawList
               .whereType<Map>()
               .map((e) => Map<String, dynamic>.from(e))
-              .where((a) => a['is_active'] != false && a['is_published'] != false)
+              .where((a) {
+                if (a['is_active'] == false || a['is_published'] == false) return false;
+                final aSvc = (a['service_type'] ?? '').toString().toLowerCase().trim();
+                if (aSvc.isEmpty || aSvc == 'all') return true;
+                if (activeSvc.isKc) return aSvc == 'meat_seafood' || aSvc == 'kc';
+                return aSvc == 'daily_essentials' || aSvc == 'dairy_agro' || aSvc == 'thulirva';
+              })
               .toList();
         }
 

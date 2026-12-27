@@ -6,6 +6,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/services/cart_notification_service.dart';
 import '../../data/models/product_model.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/service_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../products/product_details_screen.dart';
 import 'product_image_frame.dart';
@@ -24,6 +25,8 @@ class ProductCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final isPickupOnly = ref.watch(settingsProvider).isPickupOnly;
     final inCartQty = ref.watch(cartProvider.notifier).getProductQuantity(product.id);
     final effectiveBadge = isPickupOnly ? 'Pickup Only' : product.badge;
@@ -39,12 +42,12 @@ class ProductCard extends ConsumerWidget {
       },
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: isKc ? const Color(0xFF222222) : Colors.white,
           borderRadius: BorderRadius.circular(AppDimensions.radiusLg),
-          border: Border.all(color: AppColors.border, width: 1.2),
+          border: Border.all(color: isKc ? const Color(0xFF65512C) : AppColors.border, width: 1.2),
           boxShadow: [
             BoxShadow(
-              color: AppColors.forestGreen.withValues(alpha: 0.04),
+              color: isKc ? Colors.black.withValues(alpha: 0.35) : AppColors.forestGreen.withValues(alpha: 0.04),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -54,7 +57,6 @@ class ProductCard extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Standardized 3:2 landscape product image frame
             ProductImageFrame.forProduct(
               product: product,
               aspectRatio: 3.0 / 2.0,
@@ -62,7 +64,7 @@ class ProductCard extends ConsumerWidget {
                 top: Radius.circular(AppDimensions.radiusLg),
               ),
               fit: BoxFit.contain,
-              backgroundColor: const Color(0xFFFAF8EF),
+              backgroundColor: isKc ? const Color(0xFF191919) : const Color(0xFFFAF8EF),
               overlay: effectiveBadge != null && effectiveBadge.isNotEmpty
                   ? Positioned(
                       top: 8,
@@ -70,11 +72,12 @@ class ProductCard extends ConsumerWidget {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: isPickupOnly ? const Color(0xFF1B4332) : AppColors.forestGreen,
+                          color: isKc ? const Color(0xFF101010) : (isPickupOnly ? const Color(0xFF1B4332) : AppColors.forestGreen),
                           borderRadius: BorderRadius.circular(12),
+                          border: isKc ? Border.all(color: const Color(0xFF65512C)) : null,
                           boxShadow: [
                             BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.15),
+                              color: Colors.black.withValues(alpha: 0.2),
                               blurRadius: 4,
                             ),
                           ],
@@ -82,7 +85,7 @@ class ProductCard extends ConsumerWidget {
                         child: Text(
                           effectiveBadge,
                           style: TextStyle(
-                            color: isPickupOnly ? Colors.white : AppColors.lightGold,
+                            color: isKc ? const Color(0xFFD6A85F) : (isPickupOnly ? Colors.white : AppColors.lightGold),
                             fontSize: 10,
                             fontWeight: FontWeight.w700,
                           ),
@@ -91,8 +94,6 @@ class ProductCard extends ConsumerWidget {
                     )
                   : null,
             ),
-
-            // Product Details & Add Button
             Expanded(
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
@@ -109,6 +110,7 @@ class ProductCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.titleSmall.copyWith(
+                            color: isKc ? const Color(0xFFF8F4E9) : AppColors.textDark,
                             fontWeight: FontWeight.w700,
                             fontSize: 13.5,
                           ),
@@ -119,7 +121,7 @@ class ProductCard extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textLight,
+                            color: isKc ? const Color(0xFFBDB8AC) : AppColors.textLight,
                             fontSize: 11.5,
                           ),
                         ),
@@ -131,15 +133,18 @@ class ProductCard extends ConsumerWidget {
                       children: [
                         Text(
                           '₹${product.price.toStringAsFixed(0)}',
-                          style: AppTypography.price.copyWith(fontSize: 16),
+                          style: AppTypography.price.copyWith(
+                            fontSize: 16,
+                            color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                          ),
                         ),
                         inCartQty > 0
                             ? Container(
                                 height: 30,
                                 decoration: BoxDecoration(
-                                  color: AppColors.paleGreen,
+                                  color: isKc ? const Color(0xFF2A2215) : AppColors.paleGreen,
                                   borderRadius: BorderRadius.circular(15),
-                                  border: Border.all(color: AppColors.forestGreen, width: 1.2),
+                                  border: Border.all(color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen, width: 1.2),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
@@ -153,17 +158,17 @@ class ProductCard extends ConsumerWidget {
                                             );
                                       },
                                       borderRadius: BorderRadius.circular(15),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                        child: Icon(Icons.remove, size: 14, color: AppColors.forestGreen),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                        child: Icon(Icons.remove, size: 14, color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
                                       ),
                                     ),
                                     Text(
                                       '$inCartQty',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontWeight: FontWeight.w800,
                                         fontSize: 12,
-                                        color: AppColors.forestGreen,
+                                        color: isKc ? const Color(0xFFF8F4E9) : AppColors.forestGreen,
                                       ),
                                     ),
                                     InkWell(
@@ -171,9 +176,9 @@ class ProductCard extends ConsumerWidget {
                                         ref.read(cartProvider.notifier).addToCart(product);
                                       },
                                       borderRadius: BorderRadius.circular(15),
-                                      child: const Padding(
-                                        padding: EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-                                        child: Icon(Icons.add, size: 14, color: AppColors.forestGreen),
+                                      child: Padding(
+                                        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+                                        child: Icon(Icons.add, size: 14, color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
                                       ),
                                     ),
                                   ],
@@ -189,15 +194,15 @@ class ProductCard extends ConsumerWidget {
                                     ? Container(
                                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
                                         decoration: BoxDecoration(
-                                          color: AppColors.forestGreen,
+                                          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                                           borderRadius: BorderRadius.circular(16),
                                         ),
-                                        child: const Text(
+                                        child: Text(
                                           'Add',
                                           style: TextStyle(
-                                            color: Colors.white,
+                                            color: isKc ? const Color(0xFF101010) : Colors.white,
                                             fontSize: 12,
-                                            fontWeight: FontWeight.w700,
+                                            fontWeight: FontWeight.w800,
                                           ),
                                         ),
                                       )
@@ -205,13 +210,13 @@ class ProductCard extends ConsumerWidget {
                                         width: 30,
                                         height: 30,
                                         decoration: BoxDecoration(
-                                          color: AppColors.forestGreen,
+                                          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                                           borderRadius: BorderRadius.circular(8),
                                         ),
                                         alignment: Alignment.center,
-                                        child: const Icon(
+                                        child: Icon(
                                           Icons.add_rounded,
-                                          color: Colors.white,
+                                          color: isKc ? const Color(0xFF101010) : Colors.white,
                                           size: 18,
                                         ),
                                       ),

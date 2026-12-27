@@ -5,6 +5,7 @@ import '../../core/constants/app_typography.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../providers/service_provider.dart';
 import '../cart/cart_screen.dart';
 import '../widgets/customer_search_bar.dart';
 import '../widgets/empty_state_view.dart';
@@ -14,11 +15,13 @@ import '../widgets/product_card.dart';
 class ProductsListScreen extends ConsumerStatefulWidget {
   final String? categoryName;
   final String? initialSearchQuery;
+  final String? titleOverride;
 
   const ProductsListScreen({
     super.key,
     this.categoryName,
     this.initialSearchQuery,
+    this.titleOverride,
   });
 
   @override
@@ -60,9 +63,10 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
   }
 
   void _showSortDialog() {
+    final svc = ref.read(activeServiceProvider);
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: svc.cardColor,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -74,7 +78,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Sort Products By', style: AppTypography.titleLarge),
+              Text('Sort Products By', style: AppTypography.titleLarge.copyWith(color: svc.textPrimary)),
               const SizedBox(height: 14),
               RadioGroup<String>(
                 groupValue: currentSort,
@@ -85,17 +89,20 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                   }
                 },
                 child: Column(
-                  children: const [
+                  children: [
                     RadioListTile<String>(
-                      title: Text('Popular / Featured'),
+                      activeColor: svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      title: Text('Popular / Featured', style: TextStyle(color: svc.textPrimary)),
                       value: 'popular',
                     ),
                     RadioListTile<String>(
-                      title: Text('Price: Low to High'),
+                      activeColor: svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      title: Text('Price: Low to High', style: TextStyle(color: svc.textPrimary)),
                       value: 'price_asc',
                     ),
                     RadioListTile<String>(
-                      title: Text('Price: High to Low'),
+                      activeColor: svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      title: Text('Price: High to Low', style: TextStyle(color: svc.textPrimary)),
                       value: 'price_desc',
                     ),
                   ],
@@ -110,40 +117,48 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final productState = ref.watch(productProvider);
     final categoryState = ref.watch(categoryProvider);
     final products = productState.filteredProducts;
     final tabs = categoryState.categories.isNotEmpty
         ? ['All', ...categoryState.categories.map((c) => c.name)]
-        : _categoryTabs;
+        : (isKc ? const ['All'] : _categoryTabs);
 
-    final title = widget.categoryName != null
-        ? '${widget.categoryName} Products'
-        : (productState.selectedCategory != 'All'
-            ? '${productState.selectedCategory} Products'
-            : 'Dairy Products');
+    final title = widget.titleOverride ??
+        (widget.categoryName != null
+            ? widget.categoryName!
+            : (productState.selectedCategory != 'All'
+                ? productState.selectedCategory
+                : (isKc ? 'Kari & Catch Cuts' : 'Dairy Products')));
+
+    final canPop = Navigator.canPop(context);
 
     return Scaffold(
-      backgroundColor: AppColors.lightCream,
+      backgroundColor: svc.canvasColor,
       appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textDark),
-          onPressed: () => Navigator.pop(context),
-        ),
+        automaticallyImplyLeading: false,
+        leading: canPop
+            ? IconButton(
+                icon: Icon(Icons.arrow_back, color: svc.textPrimary),
+                onPressed: () => Navigator.pop(context),
+              )
+            : null,
         title: Text(
           title,
-          style: const TextStyle(
-            color: AppColors.textDark,
+          style: TextStyle(
+            color: svc.textPrimary,
             fontSize: 17,
             fontWeight: FontWeight.w700,
           ),
         ),
         centerTitle: true,
-        backgroundColor: Colors.white,
+        backgroundColor: svc.headerColor,
         elevation: 0,
         actions: [
           IconButton(
-            icon: const Icon(Icons.tune, color: AppColors.textDark),
+            icon: Icon(Icons.tune, color: isKc ? const Color(0xFFD6A85F) : AppColors.textDark),
             onPressed: _showSortDialog,
           ),
           Consumer(
@@ -157,7 +172,10 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                     '$cartCount',
                     style: const TextStyle(fontSize: 10, color: Colors.white, fontWeight: FontWeight.w700),
                   ),
-                  child: const Icon(Icons.shopping_cart_outlined, color: AppColors.forestGreen),
+                  child: Icon(
+                    Icons.shopping_cart_outlined,
+                    color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                  ),
                 ),
                 onPressed: () {
                   Navigator.push(
@@ -175,11 +193,11 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
         children: [
           // Dedicated Pill Search Bar
           Container(
-            color: Colors.white,
+            color: svc.headerColor,
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
             child: CustomerSearchBar(
               controller: _searchController,
-              hintText: 'Search in fresh dairy & agro products...',
+              hintText: svc.searchHint,
               onChanged: (val) {
                 ref.read(productProvider.notifier).setSearchQuery(val.trim());
               },
@@ -192,9 +210,9 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
             ),
           ),
 
-          // Filter Chips Row (Mockup Screen 6: All, Milk, Curd, Paneer, Butter)
+          // Filter Chips Row
           Container(
-            color: Colors.white,
+            color: svc.headerColor,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
             child: SizedBox(
               height: 36,
@@ -212,15 +230,19 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                     onSelected: (_) {
                       ref.read(productProvider.notifier).setCategory(tab);
                     },
-                    selectedColor: AppColors.forestGreen,
-                    backgroundColor: Colors.white,
+                    selectedColor: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                    backgroundColor: isKc ? const Color(0xFF222222) : Colors.white,
                     labelStyle: TextStyle(
-                      color: isSelected ? Colors.white : AppColors.textDark,
+                      color: isSelected
+                          ? (isKc ? const Color(0xFF101010) : Colors.white)
+                          : svc.textPrimary,
                       fontSize: 12,
                       fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                     ),
                     side: BorderSide(
-                      color: isSelected ? AppColors.forestGreen : AppColors.border,
+                      color: isSelected
+                          ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                          : svc.borderColor,
                       width: 1,
                     ),
                     shape: RoundedRectangleBorder(
@@ -237,12 +259,12 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
           // Products Grid
           Expanded(
             child: productState.isLoading && products.isEmpty
-                ? const LoadingIndicator(message: 'Loading products...')
+                ? LoadingIndicator(message: isKc ? 'Loading fresh cuts...' : 'Loading products...')
                 : products.isEmpty
                     ? EmptyStateView(
-                        title: 'No Products Found',
+                        title: isKc ? 'No Cuts Found' : 'No Products Found',
                         message: 'Try adjusting your search query or category filter.',
-                        emoji: '🔍',
+                        emoji: isKc ? '🥩' : '🔍',
                         buttonText: 'Reset Filters',
                         onButtonPressed: () {
                           _searchController.clear();
@@ -251,7 +273,7 @@ class _ProductsListScreenState extends ConsumerState<ProductsListScreen> {
                         },
                       )
                     : RefreshIndicator(
-                        color: AppColors.forestGreen,
+                        color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                         onRefresh: () => ref.read(productProvider.notifier).fetchProducts(),
                         child: GridView.builder(
                           padding: const EdgeInsets.all(16),

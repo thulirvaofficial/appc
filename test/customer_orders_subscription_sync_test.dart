@@ -134,8 +134,8 @@ void main() {
 
       // Check 3 Type Filter Tabs
       expect(find.text('All Orders'), findsWidgets);
-      expect(find.text('🛒 Products'), findsOneWidget);
-      expect(find.text('📅 Subscriptions'), findsOneWidget);
+      expect(find.text('Products'), findsOneWidget);
+      expect(find.text('Subscriptions'), findsOneWidget);
 
       // Check Product Order Badges & Content
       expect(find.text('PRODUCT'), findsOneWidget);

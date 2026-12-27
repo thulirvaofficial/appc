@@ -1,10 +1,12 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../core/constants/app_typography.dart';
 import '../../../data/models/category_model.dart';
+import '../../../providers/service_provider.dart';
 
-class CategoryBubble extends StatelessWidget {
+class CategoryBubble extends ConsumerWidget {
   final CategoryModel category;
   final bool isSelected;
   final VoidCallback onTap;
@@ -17,7 +19,11 @@ class CategoryBubble extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
+    final fallbackEmoji = category.emoji ?? (isKc ? '🥩' : '🥛');
+
     return GestureDetector(
       onTap: onTap,
       child: Column(
@@ -27,15 +33,19 @@ class CategoryBubble extends StatelessWidget {
             width: 58,
             height: 58,
             decoration: BoxDecoration(
-              color: isSelected ? AppColors.forestGreen : Colors.white,
+              color: isSelected
+                  ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                  : (isKc ? const Color(0xFF222222) : Colors.white),
               shape: BoxShape.circle,
               border: Border.all(
-                color: isSelected ? AppColors.forestGreen : AppColors.border,
+                color: isSelected
+                    ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                    : (isKc ? const Color(0xFF65512C) : AppColors.border),
                 width: 1.5,
               ),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.forestGreen.withValues(alpha: 0.05),
+                  color: (isKc ? Colors.black : AppColors.forestGreen).withValues(alpha: isKc ? 0.3 : 0.05),
                   blurRadius: 8,
                   offset: const Offset(0, 3),
                 ),
@@ -45,18 +55,18 @@ class CategoryBubble extends StatelessWidget {
             child: (category.hasCustomImage && category.mobileImageUrl.isNotEmpty)
                 ? CachedNetworkImage(
                     imageUrl: category.mobileImageUrl,
-                    cacheKey: '${category.id}_${category.updatedAt ?? category.mobileImageUrl}',
+                    cacheKey: '${category.serviceType}_${category.id}_${category.updatedAt ?? category.mobileImageUrl}',
                     fit: BoxFit.cover,
                     placeholder: (_, __) => Center(
-                      child: Text(category.emoji ?? '🥛', style: const TextStyle(fontSize: 24)),
+                      child: Text(fallbackEmoji, style: const TextStyle(fontSize: 24)),
                     ),
                     errorWidget: (_, __, ___) => Center(
-                      child: Text(category.emoji ?? '🥛', style: const TextStyle(fontSize: 24)),
+                      child: Text(fallbackEmoji, style: const TextStyle(fontSize: 24)),
                     ),
                   )
                 : Center(
                     child: Text(
-                      category.emoji ?? '🥛',
+                      fallbackEmoji,
                       style: const TextStyle(fontSize: 24),
                     ),
                   ),
@@ -71,7 +81,9 @@ class CategoryBubble extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: AppTypography.bodySmall.copyWith(
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: isSelected ? AppColors.forestGreen : AppColors.textDark,
+                color: isSelected
+                    ? (isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)
+                    : svc.textPrimary,
                 fontSize: 11.5,
               ),
             ),

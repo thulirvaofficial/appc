@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/service_provider.dart';
 import '../main_wrapper.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
@@ -59,52 +60,109 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: svc.canvasColor,
       body: SingleChildScrollView(
         child: Column(
           children: [
-            // 1. Official THULIRVA Artwork Banner (Smooth, Clean, Perfectly Proportioned)
+            // 1. Official Service Artwork Banner (Thulirva vs Kari & Catch)
             SafeArea(
               bottom: false,
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-                child: Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(18),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0x14174B36),
-                        blurRadius: 12,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    clipBehavior: Clip.antiAliasWithSaveLayer,
-                    child: AspectRatio(
-                      aspectRatio: 1024.0 / 409.0, // Exact native banner aspect ratio
-                      child: Image.asset(
-                        'assets/images/thulirva_official_banner.png',
-                        fit: BoxFit.cover,
-                        alignment: Alignment.center,
-                        filterQuality: FilterQuality.high,
-                        errorBuilder: (_, __, ___) => Container(
-                          color: AppColors.forestGreen,
-                          child: const Center(
-                            child: Text(
-                              '🌿 THULIRVA',
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                child: isKc
+                    ? Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+                        decoration: BoxDecoration(
+                          gradient: const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [Color(0xFF222222), Color(0xFF101010)],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: const Color(0xFF65512C), width: 1.4),
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 82,
+                              height: 82,
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: const Color(0xFFD6A85F), width: 2.2),
+                              ),
+                              child: ClipOval(
+                                child: Image.asset(
+                                  'assets/images/kari_and_catch_logo.png',
+                                  fit: BoxFit.contain,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            const Text(
+                              'KARI & CATCH',
+                              style: TextStyle(
+                                color: Color(0xFFF8F4E9),
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 1.8,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            const Text(
+                              'MEAT & SEAFOOD',
+                              style: TextStyle(
+                                color: Color(0xFFD6A85F),
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 2.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
+                    : Container(
+                        width: double.infinity,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          boxShadow: [
+                            BoxShadow(
+                              color: const Color(0x14174B36),
+                              blurRadius: 12,
+                              offset: const Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          clipBehavior: Clip.antiAliasWithSaveLayer,
+                          child: AspectRatio(
+                            aspectRatio: 1024.0 / 409.0, // Exact native banner aspect ratio
+                            child: Image.asset(
+                              'assets/images/thulirva_official_banner.png',
+                              fit: BoxFit.cover,
+                              alignment: Alignment.center,
+                              filterQuality: FilterQuality.high,
+                              errorBuilder: (_, __, ___) => Container(
+                                color: AppColors.forestGreen,
+                                child: const Center(
+                                  child: Text(
+                                    'THULIRVA',
+                                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
               ),
             ),
 
@@ -116,20 +174,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Welcome Back',
                       style: TextStyle(
-                        color: AppColors.forestGreen,
+                        color: svc.textPrimary,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.3,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
-                      'Sign in to manage your farm deliveries & orders',
+                    Text(
+                      isKc
+                          ? 'Sign in to manage your Kari & Catch pre-orders'
+                          : 'Sign in to manage your farm deliveries & orders',
                       style: TextStyle(
-                        color: Color(0xFF6E8072),
+                        color: svc.textSecondary,
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
                       ),

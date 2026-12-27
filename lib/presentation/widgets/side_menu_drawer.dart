@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/service_provider.dart';
 import '../auth/login_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../orders/my_orders_screen.dart';
@@ -22,34 +23,54 @@ class SideMenuDrawer extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final user = authState.user;
 
-    final initial = (user?.name.isNotEmpty == true) ? user!.name[0].toUpperCase() : 'T';
+    final initial = (user?.name.isNotEmpty == true)
+        ? user!.name[0].toUpperCase()
+        : (isKc ? 'K' : 'T');
 
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: isKc ? const Color(0xFF191919) : Colors.white,
       child: SafeArea(
         child: Column(
           children: [
             // User Header
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-              decoration: const BoxDecoration(
-                border: Border(bottom: BorderSide(color: AppColors.border)),
+              decoration: BoxDecoration(
+                color: isKc ? const Color(0xFF101010) : Colors.white,
+                border: Border(bottom: BorderSide(color: svc.borderColor)),
               ),
               child: Row(
                 children: [
-                  CircleAvatar(
-                    radius: 26,
-                    backgroundColor: AppColors.forestGreen,
-                    child: Text(
-                      initial,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
+                  Container(
+                    width: 48,
+                    height: 48,
+                    padding: const EdgeInsets.all(2),
+                    decoration: BoxDecoration(
+                      color: isKc ? Colors.white : AppColors.forestGreen,
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                        width: 1.5,
                       ),
                     ),
+                    child: isKc
+                        ? ClipOval(
+                            child: Image.asset('assets/images/kari_and_catch_logo.png', fit: BoxFit.contain),
+                          )
+                        : Center(
+                            child: Text(
+                              initial,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
@@ -60,15 +81,16 @@ class SideMenuDrawer extends ConsumerWidget {
                           user?.name ?? 'Guest Customer',
                           style: AppTypography.titleMedium.copyWith(
                             fontWeight: FontWeight.w700,
+                            color: svc.textPrimary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          user?.email ?? 'Sign in for farm deliveries',
+                          user?.email ?? (isKc ? 'Sign in for fresh pre-orders' : 'Sign in for farm deliveries'),
                           style: AppTypography.bodySmall.copyWith(
-                            color: AppColors.textLight,
+                            color: svc.textSecondary,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -80,7 +102,7 @@ class SideMenuDrawer extends ConsumerWidget {
               ),
             ),
 
-            // Navigation Items (Mockup Screen 13: Exact Order)
+            // Navigation Items
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(vertical: 8),
@@ -88,6 +110,7 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.home_outlined,
                     title: 'Home',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       onSelectTab?.call(0);
@@ -95,34 +118,50 @@ class SideMenuDrawer extends ConsumerWidget {
                   ),
                   _buildMenuItem(
                     icon: Icons.grid_view_outlined,
-                    title: 'Shop by Category',
+                    title: isKc ? 'Meat & Seafood Categories' : 'Shop by Category',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       onSelectTab?.call(1);
                     },
                   ),
-                  _buildMenuItem(
-                    icon: Icons.calendar_month_outlined,
-                    title: 'Milk Subscription',
-                    onTap: () {
-                      Navigator.pop(context);
-                      onSelectTab?.call(2);
-                    },
-                  ),
-                  _buildMenuItem(
-                    icon: Icons.event_repeat_outlined,
-                    title: 'My Subscriptions',
-                    onTap: () {
-                      Navigator.pop(context);
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const SubscriptionsScreen(initialTabIndex: 1)),
-                      );
-                    },
-                  ),
+                  if (isKc)
+                    _buildMenuItem(
+                      icon: Icons.search_rounded,
+                      title: 'Search Cuts & Seafood',
+                      svc: svc,
+                      onTap: () {
+                        Navigator.pop(context);
+                        onSelectTab?.call(2);
+                      },
+                    )
+                  else ...[
+                    _buildMenuItem(
+                      icon: Icons.calendar_month_outlined,
+                      title: 'Milk Subscription',
+                      svc: svc,
+                      onTap: () {
+                        Navigator.pop(context);
+                        onSelectTab?.call(2);
+                      },
+                    ),
+                    _buildMenuItem(
+                      icon: Icons.event_repeat_outlined,
+                      title: 'My Subscriptions',
+                      svc: svc,
+                      onTap: () {
+                        Navigator.pop(context);
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const SubscriptionsScreen(initialTabIndex: 1)),
+                        );
+                      },
+                    ),
+                  ],
                   _buildMenuItem(
                     icon: Icons.receipt_long_outlined,
                     title: 'My Orders',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       if (onSelectTab != null) {
@@ -138,6 +177,7 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.location_on_outlined,
                     title: 'My Addresses',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       Navigator.push(
@@ -149,6 +189,7 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.confirmation_number_outlined,
                     title: 'My Wallet & Offers',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       Navigator.push(
@@ -160,6 +201,7 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.notifications_none_outlined,
                     title: 'Notifications',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       Navigator.push(
@@ -170,15 +212,17 @@ class SideMenuDrawer extends ConsumerWidget {
                   ),
                   _buildMenuItem(
                     icon: Icons.help_outline,
-                    title: 'Help & Support',
+                    title: isKc ? 'Customer Support' : 'Help & Support',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
-                      _showHelpDialog(context);
+                      _showHelpDialog(context, svc);
                     },
                   ),
                   _buildMenuItem(
                     icon: Icons.info_outline,
-                    title: 'About Thulirva',
+                    title: svc.aboutTitle,
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       Navigator.push(
@@ -190,6 +234,7 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.settings_outlined,
                     title: 'Settings',
+                    svc: svc,
                     onTap: () {
                       Navigator.pop(context);
                       AppSettingsDialog.show(context);
@@ -198,13 +243,14 @@ class SideMenuDrawer extends ConsumerWidget {
                   _buildMenuItem(
                     icon: Icons.system_update_outlined,
                     title: 'Check for Updates',
+                    svc: svc,
                     onTap: () async {
                       Navigator.pop(context);
                       final scaffoldMessenger = ScaffoldMessenger.of(context);
                       scaffoldMessenger.showSnackBar(
-                        const SnackBar(
-                          content: Text('Checking for Thulirva updates...'),
-                          duration: Duration(seconds: 1),
+                        SnackBar(
+                          content: Text('Checking for ${svc.brandWordmark} updates...'),
+                          duration: const Duration(seconds: 1),
                         ),
                       );
                       final info = await ref.read(appUpdateProvider.notifier).checkForUpdate(manualCheck: true);
@@ -213,20 +259,21 @@ class SideMenuDrawer extends ConsumerWidget {
                       } else if (context.mounted) {
                         scaffoldMessenger.showSnackBar(
                           SnackBar(
-                            content: Text('Thulirva is up to date (v${info?.currentVersion ?? "latest"}).'),
-                            backgroundColor: AppColors.forestGreen,
+                            content: Text('App is up to date (v${info?.currentVersion ?? "latest"}).'),
+                            backgroundColor: isKc ? const Color(0xFF222222) : AppColors.forestGreen,
                           ),
                         );
                       }
                     },
                   ),
-                  const Divider(height: 16),
+                  Divider(height: 16, color: svc.borderColor),
                   if (authState.isAuthenticated)
                     _buildMenuItem(
                       icon: Icons.logout,
                       title: 'Logout',
-                      textColor: AppColors.cancelled,
-                      iconColor: AppColors.cancelled,
+                      svc: svc,
+                      textColor: isKc ? const Color(0xFFFCA5A5) : AppColors.cancelled,
+                      iconColor: isKc ? const Color(0xFFFCA5A5) : AppColors.cancelled,
                       onTap: () async {
                         Navigator.pop(context);
                         await ref.read(authProvider.notifier).logout();
@@ -243,8 +290,9 @@ class SideMenuDrawer extends ConsumerWidget {
                     _buildMenuItem(
                       icon: Icons.login,
                       title: 'Login / Register',
-                      textColor: AppColors.forestGreen,
-                      iconColor: AppColors.forestGreen,
+                      svc: svc,
+                      textColor: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      iconColor: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
                       onTap: () {
                         Navigator.pop(context);
                         Navigator.push(
@@ -261,9 +309,11 @@ class SideMenuDrawer extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 12),
               child: Text(
-                'THULIRVA v1.0.0 • Rooted in Nature',
+                isKc
+                    ? 'KARI & CATCH • Fresh Cuts & Coastal Catch'
+                    : 'THULIRVA v1.0.0 • Rooted in Nature',
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
+                  color: svc.textSecondary,
                   fontSize: 11,
                 ),
               ),
@@ -277,6 +327,7 @@ class SideMenuDrawer extends ConsumerWidget {
   Widget _buildMenuItem({
     required IconData icon,
     required String title,
+    required ThulirvaService svc,
     required VoidCallback onTap,
     Color? textColor,
     Color? iconColor,
@@ -284,13 +335,13 @@ class SideMenuDrawer extends ConsumerWidget {
     return ListTile(
       leading: Icon(
         icon,
-        color: iconColor ?? AppColors.forestGreen,
+        color: iconColor ?? (svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
         size: 22,
       ),
       title: Text(
         title,
         style: AppTypography.bodyLarge.copyWith(
-          color: textColor ?? AppColors.textDark,
+          color: textColor ?? svc.textPrimary,
           fontWeight: FontWeight.w600,
           fontSize: 14.5,
         ),
@@ -301,37 +352,46 @@ class SideMenuDrawer extends ConsumerWidget {
     );
   }
 
-  void _showHelpDialog(BuildContext context) {
+  void _showHelpDialog(BuildContext context, ThulirvaService svc) {
+    final isKc = svc.isKc;
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
+        backgroundColor: svc.cardColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Row(
+        title: Row(
           children: [
-            Icon(Icons.headset_mic, color: AppColors.forestGreen),
-            SizedBox(width: 8),
+            Icon(Icons.headset_mic, color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen),
+            const SizedBox(width: 8),
             Expanded(
-              child: Text('Farm Support', style: TextStyle(color: AppColors.forestGreen, fontSize: 18), overflow: TextOverflow.ellipsis),
+              child: Text(
+                svc.supportHeading,
+                style: TextStyle(color: svc.textPrimary, fontSize: 18),
+                overflow: TextOverflow.ellipsis,
+              ),
             ),
           ],
         ),
-        content: const SingleChildScrollView(
+        content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('📞 Phone / WhatsApp:\n+91 93606 71533', style: TextStyle(fontWeight: FontWeight.w600)),
-              SizedBox(height: 12),
-              Text('✉️ Email:\nsupport@thulirva.com', style: TextStyle(fontWeight: FontWeight.w600)),
-              SizedBox(height: 12),
-              Text('⏰ Morning Support Hours:\n5:30 AM – 8:00 PM (All 7 Days)'),
+              Text('Phone / WhatsApp:\n+91 93606 71533', style: TextStyle(fontWeight: FontWeight.w600, color: svc.textPrimary)),
+              const SizedBox(height: 12),
+              Text('Email:\nsupport@thulirva.com', style: TextStyle(fontWeight: FontWeight.w600, color: svc.textPrimary)),
+              const SizedBox(height: 12),
+              Text(
+                isKc ? 'Pre-Order Support Hours:\n7:00 AM – 9:00 PM (All 7 Days)' : 'Morning Support Hours:\n5:30 AM – 8:00 PM (All 7 Days)',
+                style: TextStyle(color: svc.textSecondary),
+              ),
             ],
           ),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close', style: TextStyle(color: AppColors.forestGreen)),
+            child: Text('Close', style: TextStyle(color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)),
           ),
         ],
       ),

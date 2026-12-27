@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../data/models/category_model.dart';
 import '../../providers/category_provider.dart';
+import '../../providers/service_provider.dart';
 import '../products/products_list_screen.dart';
 import '../widgets/category_card.dart';
 import '../widgets/thulirva_app_bar.dart';
@@ -28,10 +29,11 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
   @override
   Widget build(BuildContext context) {
     final categoryState = ref.watch(categoryProvider);
+    final svc = ref.watch(activeServiceProvider);
     final categories = categoryState.categories;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: svc.canvasColor,
       appBar: ThulirvaAppBar(
         showBack: Navigator.canPop(context),
         showSearch: true,
@@ -47,20 +49,21 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.forestGreen,
+          color: svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
           onRefresh: () => ref.read(categoryProvider.notifier).fetchCategories(),
-          child: _buildBody(categoryState, categories),
+          child: _buildBody(categoryState, categories, svc),
         ),
       ),
     );
   }
 
-  Widget _buildBody(CategoryState state, List<CategoryModel> categories) {
+  Widget _buildBody(CategoryState state, List<CategoryModel> categories, ThulirvaService svc) {
+    final isKc = svc.isKc;
     // 1. Loading state with no cached categories
     if (state.isLoading && categories.isEmpty) {
-      return const Center(
+      return Center(
         child: CircularProgressIndicator(
-          color: AppColors.forestGreen,
+          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
           strokeWidth: 2.5,
         ),
       );
@@ -73,15 +76,15 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           const SizedBox(height: 60),
-          const Icon(Icons.cloud_off_rounded, size: 56, color: AppColors.textMuted),
+          Icon(Icons.cloud_off_rounded, size: 56, color: svc.textSecondary),
           const SizedBox(height: 16),
-          const Center(
+          Center(
             child: Text(
               'Unable to load categories',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: svc.textPrimary,
               ),
             ),
           ),
@@ -90,7 +93,7 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
             child: Text(
               state.errorMessage!,
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 13, color: svc.textSecondary),
             ),
           ),
           const SizedBox(height: 24),
@@ -100,8 +103,8 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
               icon: const Icon(Icons.refresh, size: 18),
               label: const Text('Try Again'),
               style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.forestGreen,
-                foregroundColor: Colors.white,
+                backgroundColor: svc.buttonBg,
+                foregroundColor: svc.buttonFg,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
               ),
@@ -118,25 +121,32 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
         padding: const EdgeInsets.all(24),
         children: [
           const SizedBox(height: 80),
-          const Center(
-            child: Text('🌾', style: TextStyle(fontSize: 48)),
+          Center(
+            child: isKc
+                ? Image.asset(
+                    'assets/images/kari_and_catch_logo.png',
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.contain,
+                  )
+                : const Text('🌾', style: TextStyle(fontSize: 48)),
           ),
           const SizedBox(height: 16),
-          const Center(
+          Center(
             child: Text(
-              'No categories found',
+              isKc ? 'No Kari & Catch categories found' : 'No categories found',
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
-                color: AppColors.textDark,
+                color: svc.textPrimary,
               ),
             ),
           ),
           const SizedBox(height: 8),
-          const Center(
+          Center(
             child: Text(
               'Please check back later or pull down to refresh.',
-              style: TextStyle(fontSize: 13, color: AppColors.textMuted),
+              style: TextStyle(fontSize: 13, color: svc.textSecondary),
             ),
           ),
         ],
@@ -148,23 +158,25 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen> {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
       children: [
-        const Center(
+        Center(
           child: Text(
-            'Categories',
+            isKc ? 'Meat & Seafood Categories' : 'Categories',
             style: TextStyle(
-              color: AppColors.forestGreen,
-              fontSize: 26,
+              color: svc.textPrimary,
+              fontSize: 24,
               fontWeight: FontWeight.w800,
               letterSpacing: -0.3,
             ),
           ),
         ),
         const SizedBox(height: 4),
-        const Center(
+        Center(
           child: Text(
-            'Explore our fresh & natural product ranges',
+            isKc
+                ? 'Fresh chicken, mutton, fish, prawns & ready-to-cook'
+                : 'Explore our fresh & natural product ranges',
             style: TextStyle(
-              color: Color(0xFF556B5D),
+              color: svc.textSecondary,
               fontSize: 13,
               fontWeight: FontWeight.w500,
             ),

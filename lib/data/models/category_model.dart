@@ -19,6 +19,7 @@ class CategoryModel {
   final int displayOrder;
   final int itemCount;
   final String? updatedAt;
+  final String serviceType;
 
   CategoryModel({
     required this.id,
@@ -39,6 +40,7 @@ class CategoryModel {
     this.displayOrder = 1,
     this.itemCount = 0,
     this.updatedAt,
+    this.serviceType = 'daily_essentials',
   })  : categoryId = categoryId ?? id,
         categoryKey = categoryKey ?? name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '_'),
         categoryName = categoryName ?? name;
@@ -78,6 +80,7 @@ class CategoryModel {
       displayName: dispName.isNotEmpty ? dispName : catName,
       description: desc,
       categoryDescription: desc,
+      serviceType: (json['service_type'] ?? json['serviceType'] ?? 'daily_essentials').toString().toLowerCase().trim(),
       categoryImage: catImg?.toString(),
       mobileImage: catImg?.toString(),
       websiteImage: webImg?.toString(),

@@ -89,6 +89,11 @@ class LocationPickerNotifier extends StateNotifier<LocationPickerState> {
   int _requestId = 0;
 
   LocationPickerNotifier(this.ref) : super(const LocationPickerState()) {
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != null && prev != next) {
+        checkLocationAtCenter(state.currentCenter);
+      }
+    });
     _initFromSavedLocation();
   }
 
@@ -390,14 +395,15 @@ class LocationPickerNotifier extends StateNotifier<LocationPickerState> {
       isDefault: true,
     );
 
-    // Persist locally
+    // Persist locally (serviceability flag scoped per service)
+    final activeSvc = ref.read(activeServiceProvider).apiValue;
     final prefs = await SharedPreferences.getInstance();
     await prefs.setDouble('thulirva_saved_lat', state.currentCenter.latitude);
     await prefs.setDouble('thulirva_saved_lng', state.currentCenter.longitude);
     await prefs.setString('thulirva_saved_pin', state.pincode);
     await prefs.setString('thulirva_saved_addr', state.formattedAddress);
     await prefs.setString('thulirva_saved_area', state.area);
-    await prefs.setBool('thulirva_saved_serviceable', state.isServiceable);
+    await prefs.setBool('thulirva_saved_serviceable_$activeSvc', state.isServiceable);
 
     // Update AddressNotifier selected address
     ref.read(addressProvider.notifier).selectAddress(addressModel);

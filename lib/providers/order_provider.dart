@@ -5,6 +5,7 @@ import '../data/models/order_model.dart';
 import '../data/models/subscription_model.dart';
 import 'api_provider.dart';
 import 'auth_provider.dart';
+import 'service_provider.dart';
 
 enum CustomerOrderItemType { product, subscription }
 
@@ -151,12 +152,20 @@ class OrderState {
 
 class OrderNotifier extends StateNotifier<OrderState> {
   final Ref ref;
+  int _reqSeq = 0;
 
   OrderNotifier(this.ref) : super(OrderState()) {
     fetchOrders();
 
     ref.listen<AuthState>(authProvider, (previous, next) {
       if (previous?.user?.id != next.user?.id || (previous?.user == null && next.user != null)) {
+        fetchOrders();
+      }
+    });
+
+    ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
+      if (prev != next) {
+        state = OrderState(isLoading: true);
         fetchOrders();
       }
     });
@@ -187,38 +196,54 @@ class OrderNotifier extends StateNotifier<OrderState> {
       return;
     }
 
+    final reqId = ++_reqSeq;
+    final activeSvc = ref.read(activeServiceProvider);
+    final svc = activeSvc.apiValue;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final api = ref.read(apiClientProvider);
 
-      List<OrderModel> fetchedOrders = state.orders;
-      List<SubscriptionModel> fetchedSubs = state.subscriptions;
+      List<OrderModel> fetchedOrders = [];
+      List<SubscriptionModel> fetchedSubs = [];
 
       try {
-        final ordersRes = await api.get('${ApiEndpoints.userOrders}/$ident');
+        final ordersRes = await api.get(
+          '${ApiEndpoints.userOrders}/$ident',
+          queryParameters: {'service_type': svc},
+        );
+        if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
         if (ordersRes.data != null && ordersRes.data['success'] == true && ordersRes.data['orders'] != null) {
           fetchedOrders = (ordersRes.data['orders'] as List)
               .map((o) => OrderModel.fromJson(o as Map<String, dynamic>))
-              .where((o) =>
-                  o.deliveryType.toLowerCase() != 'subscription' &&
-                  !o.id.toString().toUpperCase().startsWith('SUB-') &&
-                  !(o.orderNumber?.toUpperCase().startsWith('SUB-') ?? false))
+              .where((o) {
+                if (o.deliveryType.toLowerCase() == 'subscription' ||
+                    o.id.toString().toUpperCase().startsWith('SUB-') ||
+                    (o.orderNumber?.toUpperCase().startsWith('SUB-') ?? false)) {
+                  return false;
+                }
+                return activeSvc.isKc ? o.isKcOrder : !o.isKcOrder;
+              })
               .toList();
           fetchedOrders.sort((a, b) => b.createdDateTime.compareTo(a.createdDateTime));
         }
       } catch (_) {}
 
-      try {
-        final subsRes = await api.get('${ApiEndpoints.userSubscriptions}/$ident');
-        if (subsRes.data != null && subsRes.data['success'] == true && subsRes.data['subscriptions'] != null) {
-          fetchedSubs = (subsRes.data['subscriptions'] as List)
-              .map((s) => SubscriptionModel.fromJson(s as Map<String, dynamic>))
-              .toList();
-          fetchedSubs.sort((a, b) => (b.createdDateTime ?? DateTime.fromMillisecondsSinceEpoch(0))
-              .compareTo(a.createdDateTime ?? DateTime.fromMillisecondsSinceEpoch(0)));
-        }
-      } catch (_) {}
+      // Subscriptions exist ONLY for Thulirva Dairy & Agro (never KC)
+      if (!activeSvc.isKc) {
+        try {
+          final subsRes = await api.get('${ApiEndpoints.userSubscriptions}/$ident');
+          if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
+          if (subsRes.data != null && subsRes.data['success'] == true && subsRes.data['subscriptions'] != null) {
+            fetchedSubs = (subsRes.data['subscriptions'] as List)
+                .map((s) => SubscriptionModel.fromJson(s as Map<String, dynamic>))
+                .toList();
+            fetchedSubs.sort((a, b) => (b.createdDateTime ?? DateTime.fromMillisecondsSinceEpoch(0))
+                .compareTo(a.createdDateTime ?? DateTime.fromMillisecondsSinceEpoch(0)));
+          }
+        } catch (_) {}
+      }
 
+      if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
       state = state.copyWith(
         orders: fetchedOrders,
         subscriptions: fetchedSubs,

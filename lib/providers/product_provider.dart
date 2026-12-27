@@ -86,11 +86,19 @@ class ProductState {
 
 class ProductNotifier extends StateNotifier<ProductState> {
   final Ref ref;
+  int _reqSeq = 0;
 
   ProductNotifier(this.ref) : super(ProductState(allProducts: const [], isLoading: true)) {
     ref.listen<ThulirvaService>(activeServiceProvider, (prev, next) {
       if (prev != next) {
-        state = state.copyWith(allProducts: const [], selectedCategory: 'All', isLoading: true, errorMessage: null);
+        state = state.copyWith(
+          allProducts: const [],
+          selectedCategory: 'All',
+          searchQuery: '',
+          sortBy: 'default',
+          isLoading: true,
+          errorMessage: null,
+        );
         fetchProducts();
       }
     });
@@ -98,11 +106,13 @@ class ProductNotifier extends StateNotifier<ProductState> {
   }
 
   Future<void> fetchProducts() async {
+    final reqId = ++_reqSeq;
+    final svc = ref.read(activeServiceProvider).apiValue;
     state = state.copyWith(isLoading: true, errorMessage: null);
     try {
       final api = ref.read(apiClientProvider);
-      final svc = ref.read(activeServiceProvider).apiValue;
       final res = await api.get(ApiEndpoints.products, queryParameters: {'service_type': svc});
+      if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
       final data = res.data;
 
       List<ProductModel> fetched = [];
@@ -124,6 +134,7 @@ class ProductNotifier extends StateNotifier<ProductState> {
         errorMessage: null,
       );
     } catch (e) {
+      if (reqId != _reqSeq || ref.read(activeServiceProvider).apiValue != svc) return;
       state = state.copyWith(
         isLoading: false,
         errorMessage: 'Unable to connect to server: $e',

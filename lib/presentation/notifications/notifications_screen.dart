@@ -5,6 +5,7 @@ import '../../data/models/notification_model.dart';
 import '../../data/models/subscription_model.dart';
 import '../../providers/notification_provider.dart';
 import '../../providers/order_provider.dart';
+import '../../providers/service_provider.dart';
 import '../../providers/subscription_provider.dart';
 import '../orders/my_orders_screen.dart';
 import '../orders/order_details_screen.dart';
@@ -205,13 +206,18 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
     final notifState = ref.watch(notificationProvider);
     final rawNotifications = notifState.notifications;
 
-    // Convert raw models to visual models
-    final List<_VisualNotif> allVisuals = rawNotifications.map(_mapModelToVisual).toList();
+    // Convert raw models to visual models (hide subscription alerts in KC)
+    final List<_VisualNotif> allVisuals = rawNotifications
+        .map(_mapModelToVisual)
+        .where((n) => !isKc || n.category != 'Subscription')
+        .toList();
 
-    // If backend has no notifications yet, generate from user's live orders
+    // If backend has no notifications yet, generate from user's live orders for THIS service
     if (allVisuals.isEmpty) {
       final orders = ref.watch(orderProvider).orders;
       for (final o in orders.take(3)) {
@@ -219,14 +225,14 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           _VisualNotif(
             id: 'ord_${o.id}',
             section: 'Today',
-            title: 'Order #${o.id} — ${o.orderStatus.toUpperCase()}',
+            title: 'Order ${o.formattedOrderId} — ${o.orderStatus.toUpperCase()}',
             message: 'Your order for ₹${o.total.toStringAsFixed(0)} is currently ${o.orderStatus}.',
             time: 'Live',
             category: 'Orders',
             icon: Icons.inventory_2_outlined,
-            iconBg: const Color(0xFFDCEFD7),
-            iconColor: AppColors.forestGreen,
-            cardBg: const Color(0xFFEBF7EA),
+            iconBg: isKc ? const Color(0xFF191919) : const Color(0xFFDCEFD7),
+            iconColor: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+            cardBg: isKc ? const Color(0xFF222222) : const Color(0xFFEBF7EA),
             isUnread: o.orderStatus.toLowerCase() == 'pending',
           ),
         );
@@ -245,7 +251,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: svc.canvasColor,
       appBar: ThulirvaAppBar(
         showBack: true,
         showNotifications: false,
@@ -253,7 +259,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.forestGreen,
+          color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
           onRefresh: () async {
             await ref.read(notificationProvider.notifier).fetchNotifications();
             await ref.read(orderProvider.notifier).fetchOrders();
@@ -268,22 +274,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   padding: const EdgeInsets.only(top: 4, bottom: 12),
                   child: Center(
                     child: Column(
-                      children: const [
+                      children: [
                         Text(
                           'Notifications',
                           style: TextStyle(
-                            color: AppColors.forestGreen,
+                            color: svc.textPrimary,
                             fontSize: 26,
                             fontWeight: FontWeight.w800,
                             letterSpacing: -0.3,
                           ),
                         ),
-                        SizedBox(height: 3),
+                        const SizedBox(height: 3),
                         Text(
-                          'Stay updated with your orders, subscription\nand offers',
+                          isKc
+                              ? 'Stay updated with your pre-orders\nand offers'
+                              : 'Stay updated with your orders, subscription\nand offers',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF556B5D),
+                            color: svc.textSecondary,
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
                             height: 1.25,
@@ -299,8 +307,11 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                   scrollDirection: Axis.horizontal,
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Row(
-                    children: _filters.map((filter) {
+                    children: _filters
+                        .where((f) => !isKc || f.label != 'Subscription')
+                        .map((filter) {
                       final isSelected = _selectedFilter == filter.label;
+                      final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
                       return Padding(
                         padding: const EdgeInsets.only(right: 8),
                         child: GestureDetector(
@@ -309,10 +320,10 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                             duration: const Duration(milliseconds: 200),
                             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                             decoration: BoxDecoration(
-                              color: isSelected ? AppColors.forestGreen : Colors.white,
+                              color: isSelected ? accent : svc.cardColor,
                               borderRadius: BorderRadius.circular(24),
                               border: Border.all(
-                                color: isSelected ? AppColors.forestGreen : const Color(0xFFDCE8D8),
+                                color: isSelected ? accent : svc.borderColor,
                                 width: 1.2,
                               ),
                             ),
@@ -322,13 +333,15 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                                 Icon(
                                   filter.icon,
                                   size: 15,
-                                  color: isSelected ? Colors.white : AppColors.forestGreen,
+                                  color: isSelected ? (isKc ? const Color(0xFF101010) : Colors.white) : accent,
                                 ),
                                 const SizedBox(width: 6),
                                 Text(
                                   filter.label,
                                   style: TextStyle(
-                                    color: isSelected ? Colors.white : AppColors.textDark,
+                                    color: isSelected
+                                        ? (isKc ? const Color(0xFF101010) : Colors.white)
+                                        : svc.textPrimary,
                                     fontSize: 13,
                                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
                                   ),
@@ -344,9 +357,13 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                 const SizedBox(height: 14),
 
                 if (notifState.isLoading && allVisuals.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 40),
-                    child: Center(child: CircularProgressIndicator(color: AppColors.forestGreen)),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 40),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                      ),
+                    ),
                   )
                 else if (allVisuals.isEmpty)
                   // "You're All Caught Up!" Empty State
@@ -359,19 +376,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
                           Container(
                             width: 72,
                             height: 72,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFEDF7EB),
+                            decoration: BoxDecoration(
+                              color: isKc ? const Color(0xFF222222) : const Color(0xFFEDF7EB),
                               shape: BoxShape.circle,
+                              border: isKc ? Border.all(color: const Color(0xFF65512C)) : null,
                             ),
-                            child: const Center(
-                              child: Icon(Icons.notifications_none, size: 36, color: AppColors.forestGreen),
+                            child: Center(
+                              child: Icon(
+                                Icons.notifications_none,
+                                size: 36,
+                                color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          Text(
                             "You're All Caught Up!",
                             style: TextStyle(
-                              color: AppColors.forestGreen,
+                              color: svc.textPrimary,
                               fontSize: 18,
                               fontWeight: FontWeight.w800,
                             ),

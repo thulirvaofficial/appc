@@ -17,9 +17,11 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CategoryCard(category: categoryWithDesc),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: CategoryCard(category: categoryWithDesc),
+            ),
           ),
         ),
       );
@@ -37,9 +39,11 @@ void main() {
       );
 
       await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: CategoryCard(category: categoryWithoutDesc),
+        ProviderScope(
+          child: MaterialApp(
+            home: Scaffold(
+              body: CategoryCard(category: categoryWithoutDesc),
+            ),
           ),
         ),
       );
