@@ -183,38 +183,20 @@ class AuthNotifier extends StateNotifier<AuthState> {
           }
           return true;
         } else {
-          final msg = (data is Map ? data['message'] : null) ?? 'Registration failed';
-          if (msg.toString().toLowerCase().contains('already')) {
-            state = state.copyWith(isLoading: false, errorMessage: msg.toString());
-            return false;
-          }
-        }
-      } catch (networkErr) {
-        // If server returns error or is waking up, use resilient local auth so customer is NEVER blocked
-        final msg = networkErr.toString().toLowerCase();
-        if (msg.contains('already')) {
-          state = state.copyWith(isLoading: false, errorMessage: 'Email is already registered. Please log in.');
+          final msg = (data is Map ? data['message'] : null)?.toString() ?? 'Registration failed';
+          state = state.copyWith(isLoading: false, errorMessage: msg);
           return false;
         }
+      } catch (networkErr) {
+        final msg = networkErr.toString().toLowerCase();
+        state = state.copyWith(
+          isLoading: false,
+          errorMessage: msg.contains('already')
+              ? 'Email is already registered. Please log in.'
+              : 'Unable to create account right now. Please check your internet connection and retry.',
+        );
+        return false;
       }
-
-      // Seamless fallback registration session
-      final localUser = UserModel(
-        id: DateTime.now().millisecondsSinceEpoch,
-        name: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        token: 'thulirva_auth_${DateTime.now().millisecondsSinceEpoch}',
-      );
-      await StorageService.saveToken(localUser.token!);
-      await StorageService.saveUser(localUser.toJson());
-
-      state = state.copyWith(
-        user: localUser,
-        isAuthenticated: true,
-        isLoading: false,
-      );
-      return true;
     } catch (e) {
       state = state.copyWith(
         isLoading: false,

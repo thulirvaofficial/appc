@@ -363,7 +363,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                           ),
                           InkWell(
                             onTap: () {
-                              notifier.addToCart(prod, variant: item.selectedVariant);
+                              notifier.addToCart(prod, variant: item.selectedVariant, variantModel: item.variant);
                             },
                             borderRadius: BorderRadius.circular(16),
                             child: const SizedBox(

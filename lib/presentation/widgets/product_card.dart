@@ -146,7 +146,11 @@ class ProductCard extends ConsumerWidget {
                                   children: [
                                     InkWell(
                                       onTap: () {
-                                        ref.read(cartProvider.notifier).updateQuantity(product.id, inCartQty - 1);
+                                        ref.read(cartProvider.notifier).updateQuantity(
+                                              product.id,
+                                              inCartQty - 1,
+                                              variant: product.variants.isNotEmpty ? product.defaultVariant?.name : null,
+                                            );
                                       },
                                       borderRadius: BorderRadius.circular(15),
                                       child: const Padding(

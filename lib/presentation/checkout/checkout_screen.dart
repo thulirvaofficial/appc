@@ -653,7 +653,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       'items': normalItems.map((i) => {
         'id': i.product.id,
         'name': i.product.name,
-        'price': i.product.price,
+        'price': i.unitPrice,
         'quantity': i.quantity,
         'weight': i.selectedVariant ?? i.product.weight,
         'total': i.totalPrice,

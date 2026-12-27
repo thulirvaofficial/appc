@@ -196,7 +196,11 @@ class CartNotifier extends StateNotifier<CartState> {
     final list = [...state.items];
     final targetId = product.id.toString();
     final effectiveVariantName = variantModel?.name ?? variant ?? (product.variants.isNotEmpty ? product.defaultVariant?.name : null);
-    final effectivePrice = variantModel?.price ?? (variantModel != null ? variantModel.price : product.price);
+    final matchedVariant = variantModel ??
+        (effectiveVariantName != null
+            ? product.variants.where((v) => v.name == effectiveVariantName).firstOrNull
+            : product.defaultVariant);
+    final effectivePrice = matchedVariant?.price ?? product.price;
 
     final idx = list.indexWhere((i) => i.product.id.toString() == targetId && i.selectedVariant == effectiveVariantName);
 
@@ -206,15 +210,15 @@ class CartNotifier extends StateNotifier<CartState> {
         product: existing.product,
         quantity: existing.quantity + quantity,
         selectedVariant: existing.selectedVariant,
-        variant: variantModel ?? existing.variant,
-        overridePrice: effectivePrice,
+        variant: variantModel ?? existing.variant ?? matchedVariant,
+        overridePrice: matchedVariant?.price ?? existing.overridePrice ?? effectivePrice,
       );
     } else {
       list.add(CartItemModel(
         product: product,
         quantity: quantity,
         selectedVariant: effectiveVariantName,
-        variant: variantModel,
+        variant: variantModel ?? matchedVariant,
         overridePrice: effectivePrice,
       ));
     }

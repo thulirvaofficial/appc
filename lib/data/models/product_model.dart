@@ -285,6 +285,10 @@ class ProductModel {
       'image': image,
       'description': description,
       'status': status,
+      'service_type': serviceType,
+      'cut_options': cutOptions,
+      'cleaning_options': cleaningOptions,
+      'preorder_only': preorderOnly,
       'variants': variants.map((v) => v.toJson()).toList(),
     };
   }

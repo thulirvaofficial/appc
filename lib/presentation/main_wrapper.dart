@@ -133,9 +133,11 @@ class _MainWrapperState extends ConsumerState<MainWrapper> {
       canPop: _tabHistory.length <= 1,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && _tabHistory.length > 1) {
+          _tabHistory.removeLast();
+          final prevTab = _tabHistory.last;
+          ref.read(currentTabProvider.notifier).state = prevTab;
           setState(() {
-            _tabHistory.removeLast();
-            _currentIndex = _tabHistory.last;
+            _currentIndex = prevTab;
           });
         }
       },
