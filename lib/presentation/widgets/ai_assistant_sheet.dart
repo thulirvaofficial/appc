@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/api_provider.dart';
+import '../../providers/service_provider.dart';
 import '../auth/login_screen.dart';
 import '../loyalty/rewards_wallet_screen.dart';
 import '../orders/my_orders_screen.dart';
@@ -47,10 +48,13 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
   @override
   void initState() {
     super.initState();
+    final isKc = ref.read(activeServiceProvider).isKc;
     _messages.add(
       _ChatMessage(
         role: 'assistant',
-        text: 'Vanakkam! Ask me about THULIRVA milk & product prices, order status, subscriptions, wallet balance, delivery PIN codes, or available offers.',
+        text: isKc
+            ? 'Vanakkam! Ask me about Kari & Catch chicken, mutton, fish & prawn prices, cut preferences, pre-order slots, order status, wallet balance, or delivery PIN codes.'
+            : 'Vanakkam! Ask me about THULIRVA milk & product prices, order status, subscriptions, wallet balance, delivery PIN codes, or available offers.',
       ),
     );
   }
@@ -95,11 +99,13 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
 
     try {
       final api = ref.read(apiClientProvider);
+      final svc = ref.read(activeServiceProvider);
       final res = await api.post(
         ApiEndpoints.aiChat,
         data: {
           'message': clean,
           'language': _lang,
+          'service_type': svc.apiValue,
           if (_sessionId != null) 'session_id': _sessionId,
         },
       );
@@ -139,7 +145,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
               role: 'assistant',
               text: _lang == 'ta'
                   ? 'தற்போது AI சேவையகத்துடன் இணைக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.'
-                  : 'Unable to reach THULIRVA AI support right now. Please tap Retry.',
+                  : 'Unable to reach ${ref.read(activeServiceProvider).brandWordmark} AI support right now. Please tap Retry.',
               isError: true,
               retryPrompt: clean,
             ),
@@ -193,21 +199,28 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.gold;
     final bottomInset = MediaQuery.of(context).viewInsets.bottom;
     final maxH = MediaQuery.of(context).size.height * 0.85;
 
     final suggestions = _lang == 'ta'
-        ? ['பொருள் விலைகள்', 'என் ஆர்டர் நிலை', 'என் சந்தா', 'வாலட் இருப்பு', 'டெலிவரி பகுதிகள்', 'சலுகைகள்']
-        : ['Product Prices', 'Track My Order', 'My Subscription', 'Wallet Balance', 'Delivery Areas', 'Available Offers'];
+        ? (isKc
+            ? ['இறைச்சி விலைகள்', 'என் ஆர்டர் நிலை', 'வாலட் இருப்பு', 'டெலிவரி பகுதிகள்', 'சலுகைகள்']
+            : ['பொருள் விலைகள்', 'என் ஆர்டர் நிலை', 'என் சந்தா', 'வாலட் இருப்பு', 'டெலிவரி பகுதிகள்', 'சலுகைகள்'])
+        : (isKc
+            ? ['Meat & Fish Prices', 'Track My Order', 'Pre-Order Slots', 'Wallet Balance', 'Delivery Areas', 'Available Offers']
+            : ['Product Prices', 'Track My Order', 'My Subscription', 'Wallet Balance', 'Delivery Areas', 'Available Offers']);
 
     return Padding(
       padding: EdgeInsets.only(bottom: bottomInset),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: maxH, minHeight: 360),
         child: Container(
-          decoration: const BoxDecoration(
-            color: AppColors.lightCream,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+          decoration: BoxDecoration(
+            color: svc.canvasColor,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
           ),
           child: SafeArea(
             top: false,
@@ -217,9 +230,10 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                 // Compact Branded Header
                 Container(
                   padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
-                  decoration: const BoxDecoration(
-                    color: AppColors.forestGreen,
-                    borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+                  decoration: BoxDecoration(
+                    color: isKc ? const Color(0xFF191919) : AppColors.forestGreen,
+                    border: isKc ? const Border(bottom: BorderSide(color: Color(0xFF65512C))) : null,
+                    borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
                   ),
                   child: Row(
                     children: [
@@ -228,13 +242,21 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                         height: 34,
                         padding: const EdgeInsets.all(2),
                         decoration: BoxDecoration(
-                          color: AppColors.lightCream,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(9),
-                          border: Border.all(color: AppColors.gold, width: 1.2),
+                          border: Border.all(color: accent, width: 1.2),
                         ),
                         child: ClipRRect(
                           borderRadius: BorderRadius.circular(6),
-                          child: Image.asset('assets/images/logo.png', fit: BoxFit.contain),
+                          child: Image.asset(
+                            svc.logoAsset,
+                            fit: BoxFit.contain,
+                            errorBuilder: (_, __, ___) => Icon(
+                              isKc ? Icons.set_meal_outlined : Icons.eco_outlined,
+                              color: isKc ? const Color(0xFF101010) : AppColors.forestGreen,
+                              size: 20,
+                            ),
+                          ),
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -242,9 +264,9 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'THULIRVA AI Support',
-                              style: TextStyle(color: Color(0xFFF4DE93), fontWeight: FontWeight.w800, fontSize: 15),
+                            Text(
+                              isKc ? 'Kari & Catch AI Support' : 'THULIRVA AI Support',
+                              style: TextStyle(color: isKc ? const Color(0xFFD6A85F) : const Color(0xFFF4DE93), fontWeight: FontWeight.w800, fontSize: 15),
                             ),
                             Text(
                               _lang == 'ta' ? 'நேரடி உதவியாளர் • தமிழ்' : 'Live Assistant • English & தமிழ்',

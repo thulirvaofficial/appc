@@ -261,20 +261,16 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
 
       debugPrint('📥 [APP UPDATE] Download complete. File saved at: $savePath');
 
-      // 4. Verify SHA-256 Checksum if provided
+      // 4. Verify SHA-256 Checksum if provided (fail closed on mismatch!)
       if (info.checksumSha256.isNotEmpty) {
-        try {
-          final bytes = await File(savePath).readAsBytes();
-          final computedHash = sha256.convert(bytes).toString();
-          debugPrint('🔒 [APP UPDATE] Checksum verify: computed=$computedHash, expected=${info.checksumSha256}');
-          if (computedHash.toLowerCase() != info.checksumSha256.toLowerCase()) {
-            debugPrint('⚠️ [APP UPDATE] Checksum mismatch! Download may be corrupted.');
-          } else {
-            debugPrint('✅ [APP UPDATE] SHA-256 verified successfully.');
-          }
-        } catch (hashErr) {
-          debugPrint('⚠️ [APP UPDATE] Hash verification note: $hashErr');
+        final bytes = await File(savePath).readAsBytes();
+        final computedHash = sha256.convert(bytes).toString();
+        debugPrint('🔒 [APP UPDATE] Checksum verify: computed=$computedHash, expected=${info.checksumSha256}');
+        if (computedHash.toLowerCase() != info.checksumSha256.toLowerCase()) {
+          try { await File(savePath).delete(); } catch (_) {}
+          throw Exception('Update verification failed (SHA-256 checksum mismatch). Download aborted.');
         }
+        debugPrint('✅ [APP UPDATE] SHA-256 verified successfully.');
       }
 
       state = state.copyWith(
@@ -286,7 +282,7 @@ class AppUpdateNotifier extends StateNotifier<AppUpdateState> {
       // 5. Launch native Android installer
       await installDownloadedApk();
     } catch (e) {
-      if (CancelToken.isCancel(e as dynamic)) {
+      if (e is DioException && CancelToken.isCancel(e)) {
         debugPrint('🛑 [APP UPDATE] Download cancelled by user');
         state = state.copyWith(status: AppUpdateStatus.updateAvailable);
       } else {

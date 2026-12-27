@@ -16,6 +16,8 @@ import 'notification_permission_service.dart';
 import '../../presentation/notifications/notifications_screen.dart';
 import '../../presentation/orders/my_orders_screen.dart';
 import '../../presentation/profile/offers_screen.dart';
+import '../../presentation/loyalty/rewards_wallet_screen.dart';
+import '../../presentation/support/support_tickets_screen.dart';
 import '../../presentation/subscriptions/subscriptions_screen.dart';
 
 // Global Navigator Key for Notification Redirection
@@ -499,15 +501,28 @@ class FirebaseNotificationService {
     );
   }
 
-  /// Route to appropriate screen on notification click
+  /// Route to appropriate screen on notification click (service-aware)
   static void _routeNotificationPayload(Map<String, dynamic> data) {
     final type = (data['type'] ?? '').toString().toLowerCase();
+    final route = (data['route'] ?? data['screen'] ?? '').toString().toLowerCase();
+    final svc = (data['service_type'] ?? data['serviceType'] ?? '').toString().toLowerCase();
+    final isKc = svc == 'meat_seafood' || svc == 'kc';
 
-    if (type.contains('coupon') || type.contains('offer')) {
+    if (type.contains('ticket') || type.contains('support') || route.contains('support')) {
+      final nav = rootNavigatorKey.currentState;
+      if (nav != null) {
+        nav.push(MaterialPageRoute(builder: (_) => const SupportTicketsScreen()));
+      }
+    } else if (type.contains('wallet') || type.contains('reward') || type.contains('loyalty') || type.contains('cashback')) {
+      final nav = rootNavigatorKey.currentState;
+      if (nav != null) {
+        nav.push(MaterialPageRoute(builder: (_) => const RewardsWalletScreen()));
+      }
+    } else if (type.contains('coupon') || type.contains('offer')) {
       _navigateToOffers();
-    } else if (type.contains('sub')) {
+    } else if (!isKc && type.contains('sub')) {
       _navigateToSubscriptions();
-    } else if (type.contains('order') || type.contains('pay') || type.contains('pickup')) {
+    } else if (type.contains('order') || type.contains('pay') || type.contains('pickup') || type.contains('preorder')) {
       _navigateToOrders();
     } else {
       _navigateToNotifications();

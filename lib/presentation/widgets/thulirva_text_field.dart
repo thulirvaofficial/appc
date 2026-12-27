@@ -35,6 +35,10 @@ class ThulirvaTextField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final labelCol = isDark ? const Color(0xFFF8F4E9) : AppColors.textDark;
+    final borderCol = isDark ? const Color(0xFF65512C) : AppColors.border;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -42,7 +46,7 @@ class ThulirvaTextField extends StatelessWidget {
           Text(
             label!,
             style: AppTypography.titleSmall.copyWith(
-              color: AppColors.textDark,
+              color: labelCol,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -57,25 +61,26 @@ class ThulirvaTextField extends StatelessWidget {
           maxLines: maxLines,
           readOnly: readOnly,
           onTap: onTap,
-          style: AppTypography.bodyLarge.copyWith(color: AppColors.textDark),
+          style: AppTypography.bodyLarge.copyWith(color: labelCol),
           decoration: InputDecoration(
             hintText: hint,
+            hintStyle: TextStyle(color: isDark ? const Color(0xFFBDB8AC) : AppColors.textLight),
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
             filled: true,
-            fillColor: Colors.white,
+            fillColor: isDark ? const Color(0xFF222222) : Colors.white,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.2),
+              borderSide: BorderSide(color: borderCol, width: 1.2),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.2),
+              borderSide: BorderSide(color: borderCol, width: 1.2),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-              borderSide: const BorderSide(color: AppColors.forestGreen, width: 1.8),
+              borderSide: BorderSide(color: accent, width: 1.8),
             ),
           ),
         ),

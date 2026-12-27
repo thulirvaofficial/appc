@@ -10,6 +10,7 @@ class SupportTicketModel {
   final String subject;
   final String description;
   final String? orderId;
+  final String serviceType;
   final String priority;
   final String status;
   final String? assignedAgent;
@@ -29,6 +30,7 @@ class SupportTicketModel {
     required this.subject,
     required this.description,
     this.orderId,
+    this.serviceType = 'daily_essentials',
     required this.priority,
     required this.status,
     this.assignedAgent,
@@ -58,6 +60,7 @@ class SupportTicketModel {
       subject: json['subject'] ?? 'No Subject',
       description: json['description'] ?? '',
       orderId: json['order_id']?.toString(),
+      serviceType: (json['service_type'] ?? json['serviceType'] ?? 'daily_essentials').toString(),
       priority: json['priority'] ?? 'NORMAL',
       status: json['status'] ?? 'OPEN',
       assignedAgent: json['assigned_agent'] ?? json['assigned_admin_name'],

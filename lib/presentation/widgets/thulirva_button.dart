@@ -29,10 +29,13 @@ class ThulirvaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final defaultBg = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final defaultFg = isDark ? const Color(0xFF101010) : Colors.white;
     final effectiveBg = isOutlined
         ? Colors.transparent
-        : (backgroundColor ?? AppColors.forestGreen);
-    final effectiveText = textColor ?? (isOutlined ? AppColors.forestGreen : Colors.white);
+        : (backgroundColor ?? defaultBg);
+    final effectiveText = textColor ?? (isOutlined ? defaultBg : defaultFg);
 
     return SizedBox(
       width: width ?? double.infinity,
@@ -42,7 +45,7 @@ class ThulirvaButton extends StatelessWidget {
               onPressed: isLoading ? null : onPressed,
               style: OutlinedButton.styleFrom(
                 side: BorderSide(
-                  color: backgroundColor ?? AppColors.forestGreen,
+                  color: backgroundColor ?? defaultBg,
                   width: 1.5,
                 ),
                 shape: RoundedRectangleBorder(

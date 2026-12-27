@@ -129,10 +129,15 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         res.data?['message'] ?? 'If an account exists with this email address, a verification code has been sent.',
       );
     } on DioException catch (e) {
-      // Even if network returned error or generic message
-      String msg = e.response?.data?['message']?.toString() ?? 'If an account exists with this email address, a verification code has been sent.';
-      if (msg.contains('Relay') || msg.contains('SMTP') || msg.contains('Postfix') || msg.contains('454') || msg.contains('554') || msg.contains('rejected') || msg.contains('denied')) {
+      String msg = e.response?.data?['message']?.toString() ?? 'Unable to send your verification code right now. Please try again.';
+      final isRelayErr = msg.contains('Relay') || msg.contains('SMTP') || msg.contains('Postfix') || msg.contains('454') || msg.contains('554') || msg.contains('rejected') || msg.contains('denied');
+      if (isRelayErr) {
         msg = 'Unable to send your verification code right now. Please try again in a few minutes.';
+      }
+      final status = e.response?.statusCode ?? 0;
+      if (status >= 400 || isRelayErr) {
+        _showSnackBar(msg, isError: true);
+        return;
       }
       _userEmail = email;
       setState(() {
@@ -140,7 +145,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         _isExpired = false;
       });
       _startTimers(cooldownSeconds: 60, expirySeconds: 300);
-      _showSnackBar(msg, isError: msg.contains('Unable to send'));
+      _showSnackBar(msg);
     } catch (_) {
       _showSnackBar('Network error while requesting verification code. Please try again.', isError: true);
     } finally {
@@ -423,12 +428,17 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         iconTheme: const IconThemeData(color: AppColors.forestGreen),
+        automaticallyImplyLeading: _currentStep != 3,
         leading: _currentStep == 3
             ? null
             : IconButton(
                 icon: const Icon(Icons.arrow_back),
                 onPressed: () {
                   if (_currentStep > 0 && _currentStep < 3) {
+                    if (_currentStep == 1) {
+                      _cooldownTimer?.cancel();
+                      _expiryTimer?.cancel();
+                    }
                     setState(() => _currentStep--);
                   } else {
                     Navigator.pop(context);

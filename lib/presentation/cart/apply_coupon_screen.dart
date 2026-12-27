@@ -4,6 +4,7 @@ import '../../core/constants/app_colors.dart';
 import '../../data/models/coupon_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/coupon_provider.dart';
+import '../../providers/service_provider.dart';
 
 class ApplyCouponScreen extends ConsumerStatefulWidget {
   const ApplyCouponScreen({super.key});
@@ -76,6 +77,9 @@ class _ApplyCouponScreenState extends ConsumerState<ApplyCouponScreen> {
   Widget build(BuildContext context) {
     final cartState = ref.watch(cartProvider);
     final couponState = ref.watch(couponProvider);
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
     final hasCoupon = cartState.appliedCouponCode != null;
     final coupons = couponState.coupons;
 
@@ -87,22 +91,22 @@ class _ApplyCouponScreenState extends ConsumerState<ApplyCouponScreen> {
         }
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF7EE),
+        backgroundColor: svc.canvasColor,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: svc.headerColor,
           elevation: 0,
           leading: IconButton(
-            icon: const Icon(Icons.arrow_back, color: AppColors.forestGreen),
+            icon: Icon(Icons.arrow_back, color: svc.textPrimary),
             onPressed: () {
               if (Navigator.canPop(context)) {
                 Navigator.pop(context);
               }
             },
           ),
-          title: const Text(
+          title: Text(
             'Apply Coupon',
             style: TextStyle(
-              color: AppColors.forestGreen,
+              color: svc.textPrimary,
               fontWeight: FontWeight.w800,
               fontSize: 18,
             ),
@@ -120,7 +124,7 @@ class _ApplyCouponScreenState extends ConsumerState<ApplyCouponScreen> {
                     ),
                   );
                 },
-                child: const Text('Remove', style: TextStyle(color: Colors.red, fontWeight: FontWeight.w700)),
+                child: const Text('Remove', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.w700)),
               ),
           ],
         ),
@@ -130,31 +134,25 @@ class _ApplyCouponScreenState extends ConsumerState<ApplyCouponScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. DEDICATED PROMINENT INPUT BOX (Always interactive)
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: svc.cardColor,
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: const Color(0xFFE5EDE2), width: 1.2),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 3),
-                      ),
-                    ],
+                    border: Border.all(color: svc.borderColor, width: 1.2),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
-                        children: const [
-                          Icon(Icons.confirmation_number_outlined, color: AppColors.forestGreen, size: 20),
-                          SizedBox(width: 8),
-                          Text(
-                            'Have a Promo or Coupon Code?',
-                            style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.forestGreen),
+                        children: [
+                          Icon(Icons.confirmation_number_outlined, color: accent, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Have a Promo or Coupon Code?',
+                              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: svc.textPrimary),
+                            ),
                           ),
                         ],
                       ),
@@ -176,7 +174,7 @@ class _ApplyCouponScreenState extends ConsumerState<ApplyCouponScreen> {
                                 textCapitalization: TextCapitalization.characters,
                                 style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, letterSpacing: 0.8),
                                 decoration: InputDecoration(
-                                  hintText: 'ENTER CODE (e.g. THULIRVA10)',
+                                  hintText: isKc ? 'ENTER CODE (e.g. KC10)' : 'ENTER CODE (e.g. THULIRVA10)',
                                   hintStyle: const TextStyle(fontSize: 12, color: Color(0xFFA0AFA2), fontWeight: FontWeight.w500),
                                   prefixIcon: const Icon(Icons.discount_outlined, color: AppColors.forestGreen, size: 20),
                                   suffixIcon: _couponInputController.text.isNotEmpty

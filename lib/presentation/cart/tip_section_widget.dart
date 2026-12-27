@@ -81,19 +81,27 @@ class _TipSectionWidgetState extends ConsumerState<TipSectionWidget> {
     final notifier = ref.read(cartProvider.notifier);
     final currentTip = cartState.tipAmount;
     final isCustom = cartState.isCustomTip;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final cardBg = isDark ? const Color(0xFF222222) : Colors.white;
+    final borderClr = currentTip > 0
+        ? (isDark ? const Color(0xFFD6A85F) : const Color(0xFFC8E6C9))
+        : (isDark ? const Color(0xFF65512C) : const Color(0xFFE5EDE2));
+    final textPrimary = isDark ? const Color(0xFFF8F4E9) : AppColors.forestGreen;
+    final textMuted = isDark ? const Color(0xFFBDB8AC) : const Color(0xFF6E8072);
 
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: cardBg,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: currentTip > 0 ? const Color(0xFFC8E6C9) : const Color(0xFFE5EDE2),
+          color: borderClr,
           width: 1.2,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
+            color: Colors.black.withValues(alpha: isDark ? 0.3 : 0.02),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -109,26 +117,26 @@ class _TipSectionWidgetState extends ConsumerState<TipSectionWidget> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFAF7EE),
+                  color: isDark ? const Color(0xFF191919) : const Color(0xFFFAF7EE),
                   borderRadius: BorderRadius.circular(8),
-                  border: Border.all(color: AppColors.forestGreen, width: 1.2),
+                  border: Border.all(color: accent, width: 1.2),
                 ),
-                child: const Center(
-                  child: Text('🌱', style: TextStyle(fontSize: 18)),
+                child: Center(
+                  child: Icon(Icons.volunteer_activism_outlined, size: 18, color: accent),
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       'Tip Your Delivery Partner',
-                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: AppColors.forestGreen),
+                      style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5, color: textPrimary),
                     ),
                     Text(
                       'Appreciate your delivery partner for bringing your order.',
-                      style: TextStyle(fontSize: 11.5, color: Color(0xFF6E8072)),
+                      style: TextStyle(fontSize: 11.5, color: textMuted),
                     ),
                   ],
                 ),

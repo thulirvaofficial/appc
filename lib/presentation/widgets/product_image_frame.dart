@@ -112,15 +112,16 @@ class ProductImageFrame extends StatelessWidget {
   }
 
   Widget _buildLoadingPlaceholder() {
+    final isKc = product?.serviceType == 'meat_seafood';
     return Container(
       color: backgroundColor,
-      child: const Center(
+      child: Center(
         child: SizedBox(
           width: 22,
           height: 22,
           child: CircularProgressIndicator(
             strokeWidth: 2,
-            color: AppColors.forestGreen,
+            color: isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen,
           ),
         ),
       ),
@@ -141,13 +142,16 @@ class ProductImageFrame extends StatelessWidget {
   }
 
   Widget _neutralPlaceholder() {
+    final isKc = product?.serviceType == 'meat_seafood';
     return Container(
       color: backgroundColor,
       alignment: Alignment.center,
       child: Icon(
-        Icons.eco_rounded,
+        isKc ? Icons.set_meal_outlined : Icons.eco_rounded,
         size: 38,
-        color: AppColors.forestGreen.withValues(alpha: 0.45),
+        color: isKc
+            ? const Color(0xFFD6A85F).withValues(alpha: 0.55)
+            : AppColors.forestGreen.withValues(alpha: 0.45),
       ),
     );
   }
@@ -155,6 +159,10 @@ class ProductImageFrame extends StatelessWidget {
   String? _resolveFallbackAsset() {
     if (fallbackAssetName != null && fallbackAssetName!.isNotEmpty) {
       return fallbackAssetName!;
+    }
+    // Never show dairy product assets as fallbacks for Kari & Catch products
+    if (product?.serviceType == 'meat_seafood') {
+      return null;
     }
 
     final name = (product?.name ?? '').toLowerCase();

@@ -21,6 +21,7 @@ class EmptyStateView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32.0),
@@ -31,9 +32,9 @@ class EmptyStateView extends StatelessWidget {
               width: 80,
               height: 80,
               decoration: BoxDecoration(
-                color: AppColors.paleGreen,
+                color: isDark ? const Color(0xFF222222) : AppColors.paleGreen,
                 shape: BoxShape.circle,
-                border: Border.all(color: AppColors.softGreen, width: 2),
+                border: Border.all(color: isDark ? const Color(0xFF65512C) : AppColors.softGreen, width: 2),
               ),
               alignment: Alignment.center,
               child: Text(
@@ -45,13 +46,18 @@ class EmptyStateView extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: AppTypography.displaySmall.copyWith(fontSize: 20),
+              style: AppTypography.displaySmall.copyWith(
+                fontSize: 20,
+                color: isDark ? const Color(0xFFF8F4E9) : AppColors.textDark,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               message,
               textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.copyWith(color: AppColors.textLight),
+              style: AppTypography.bodyMedium.copyWith(
+                color: isDark ? const Color(0xFFBDB8AC) : AppColors.textLight,
+              ),
             ),
             if (buttonText != null && onButtonPressed != null) ...[
               const SizedBox(height: 24),

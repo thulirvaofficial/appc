@@ -11,6 +11,7 @@ class AddressModel {
   final String pincode;
   final String landmark;
   final String deliveryInstructions;
+  final String addressType;
   final double? latitude;
   final double? longitude;
   final dynamic serviceableAreaId;
@@ -30,6 +31,7 @@ class AddressModel {
     required this.pincode,
     this.landmark = '',
     this.deliveryInstructions = '',
+    this.addressType = 'Home',
     this.latitude,
     this.longitude,
     this.serviceableAreaId,
@@ -51,6 +53,7 @@ class AddressModel {
       pincode: (json['pincode'] ?? '').toString(),
       landmark: json['landmark'] ?? '',
       deliveryInstructions: json['delivery_instructions'] ?? json['deliveryInstructions'] ?? '',
+      addressType: (json['address_type'] ?? json['addressType'] ?? 'Home').toString(),
       latitude: json['latitude'] != null ? double.tryParse(json['latitude'].toString()) : null,
       longitude: json['longitude'] != null ? double.tryParse(json['longitude'].toString()) : null,
       serviceableAreaId: json['serviceable_area_id'] ?? json['serviceableAreaId'],
@@ -73,6 +76,7 @@ class AddressModel {
       'pincode': pincode,
       'landmark': landmark,
       'delivery_instructions': deliveryInstructions,
+      'address_type': addressType,
       'latitude': latitude,
       'longitude': longitude,
       'serviceable_area_id': serviceableAreaId,
@@ -94,6 +98,7 @@ class AddressModel {
     String? pincode,
     String? landmark,
     String? deliveryInstructions,
+    String? addressType,
     double? latitude,
     double? longitude,
     dynamic serviceableAreaId,
@@ -113,6 +118,7 @@ class AddressModel {
       pincode: pincode ?? this.pincode,
       landmark: landmark ?? this.landmark,
       deliveryInstructions: deliveryInstructions ?? this.deliveryInstructions,
+      addressType: addressType ?? this.addressType,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
       serviceableAreaId: serviceableAreaId ?? this.serviceableAreaId,
@@ -122,7 +128,18 @@ class AddressModel {
   }
 
   String get fullAddressString {
-    final parts = [address, area, city, '$state - $pincode'];
-    return parts.where((p) => p.trim().isNotEmpty).join(', ');
+    final parts = [
+      address,
+      street,
+      area,
+      if (landmark.trim().isNotEmpty) 'Near $landmark',
+      city,
+      '$state - $pincode',
+    ];
+    final seen = <String>{};
+    return parts
+        .map((p) => p.trim())
+        .where((p) => p.isNotEmpty && seen.add(p.toLowerCase()))
+        .join(', ');
   }
 }

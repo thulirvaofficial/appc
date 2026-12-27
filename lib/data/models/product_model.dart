@@ -71,6 +71,7 @@ class ProductModel {
   final String? badge;
   final String? emoji;
   final String? image;
+  final List<String> galleryImages;
   final String? description;
   final String? shortDescription;
   final String status;
@@ -105,6 +106,7 @@ class ProductModel {
     this.badge,
     this.emoji,
     this.image,
+    this.galleryImages = const [],
     this.description,
     this.shortDescription,
     this.status = 'active',
@@ -176,6 +178,24 @@ class ProductModel {
         ? rawCat
         : ((rawCatName != null && rawCatName.isNotEmpty) ? rawCatName : '');
 
+    final rawPrimaryImg = (json['image'] ?? json['image_url'])?.toString();
+    final List<String> parsedGallery = [];
+    void addImg(dynamic v) {
+      final s = v?.toString().trim() ?? '';
+      if (s.isNotEmpty && !parsedGallery.contains(s)) parsedGallery.add(s);
+    }
+    if (rawPrimaryImg != null) addImg(rawPrimaryImg);
+    final rawGallery = json['images'] ?? json['gallery_images'] ?? json['gallery'];
+    if (rawGallery is List) {
+      for (final g in rawGallery) {
+        if (g is Map) {
+          addImg(g['url'] ?? g['image_url'] ?? g['image']);
+        } else {
+          addImg(g);
+        }
+      }
+    }
+
     return ProductModel(
       id: parsedId,
       categoryId: json['category_id'] ?? json['categoryId'],
@@ -187,8 +207,9 @@ class ProductModel {
       weight: parsedWeight,
       stock: SafeParseUtil.toInt(json['stock'], 50),
       badge: json['badge']?.toString(),
-      emoji: json['emoji']?.toString() ?? '🥛',
-      image: json['image']?.toString() ?? json['image_url']?.toString(),
+      emoji: json['emoji']?.toString() ?? (json['service_type'] == 'meat_seafood' ? '🥩' : '🥛'),
+      image: rawPrimaryImg,
+      galleryImages: parsedGallery,
       description: json['description']?.toString(),
       shortDescription: json['short_description']?.toString(),
       status: (json['status'] ?? 'active').toString(),
@@ -295,5 +316,21 @@ class ProductModel {
 
   String get fullImageUrl {
     return ApiEndpoints.resolveImageUrl(image ?? '');
+  }
+
+  List<String> get fullGalleryUrls {
+    final urls = <String>[];
+    for (final raw in galleryImages) {
+      final u = ApiEndpoints.resolveImageUrl(raw);
+      if (u.isNotEmpty && !urls.contains(u)) urls.add(u);
+    }
+    if (urls.isEmpty && fullImageUrl.isNotEmpty) urls.add(fullImageUrl);
+    return urls;
+  }
+
+  String get publicShareUrl {
+    final svc = serviceType == 'meat_seafood' ? 'meat_seafood' : 'daily_essentials';
+    final path = svc == 'meat_seafood' ? 'kc/product.html' : 'pages/product.html';
+    return 'https://thulirva.com/$path?id=$id&service_type=$svc';
   }
 }

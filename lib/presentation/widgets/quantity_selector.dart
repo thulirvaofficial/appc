@@ -19,18 +19,20 @@ class QuantitySelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.paleGreen,
+        color: isDark ? const Color(0xFF222222) : AppColors.paleGreen,
         borderRadius: BorderRadius.circular(AppDimensions.radiusMd),
-        border: Border.all(color: AppColors.border, width: 1),
+        border: Border.all(color: isDark ? const Color(0xFF65512C) : AppColors.border, width: 1),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           IconButton(
-            icon: const Icon(Icons.remove, size: 16, color: AppColors.forestGreen),
+            icon: Icon(Icons.remove, size: 16, color: accent),
             onPressed: quantity > minQuantity ? () => onQuantityChanged(quantity - 1) : null,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             padding: EdgeInsets.zero,
@@ -40,11 +42,14 @@ class QuantitySelector extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Text(
               '$quantity',
-              style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w700),
+              style: AppTypography.titleSmall.copyWith(
+                fontWeight: FontWeight.w700,
+                color: isDark ? const Color(0xFFF8F4E9) : AppColors.textDark,
+              ),
             ),
           ),
           IconButton(
-            icon: const Icon(Icons.add, size: 16, color: AppColors.forestGreen),
+            icon: Icon(Icons.add, size: 16, color: accent),
             onPressed: quantity < maxQuantity ? () => onQuantityChanged(quantity + 1) : null,
             constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
             padding: EdgeInsets.zero,

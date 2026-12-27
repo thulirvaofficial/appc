@@ -61,22 +61,23 @@ class _AppSettingsDialogState extends State<AppSettingsDialog> with WidgetsBindi
 
   Future<void> _handlePushToggle(bool val) async {
     if (val) {
-      // If user wants to turn on, check if OS permission is allowed
+      bool justRequestedAndGranted = false;
       if (!_osPermissionGranted) {
         final granted = await NotificationPermissionService.requestPermission();
         if (!granted) {
-          // If still denied, prompt to open device settings
           if (mounted) {
             _showPermissionDeniedDialog();
           }
           return;
         }
+        justRequestedAndGranted = true;
         setState(() => _osPermissionGranted = true);
       }
       setState(() => _pushNotificationsPref = true);
-      await NotificationPermissionService.setPushNotificationsEnabled(true);
+      if (!justRequestedAndGranted) {
+        await NotificationPermissionService.setPushNotificationsEnabled(true);
+      }
     } else {
-      // User turned off notifications
       setState(() => _pushNotificationsPref = false);
       await NotificationPermissionService.setPushNotificationsEnabled(false);
     }
@@ -130,58 +131,65 @@ class _AppSettingsDialogState extends State<AppSettingsDialog> with WidgetsBindi
 
   @override
   Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final cardBg = isDark ? const Color(0xFF222222) : Colors.white;
+    final tileBg = isDark ? const Color(0xFF191919) : const Color(0xFFFAF7EE);
+    final textPrimary = isDark ? const Color(0xFFF8F4E9) : AppColors.forestGreen;
+    final textMuted = isDark ? const Color(0xFFBDB8AC) : const Color(0xFF4A6B53);
     final effectivePushActive = _osPermissionGranted && _pushNotificationsPref;
 
     return AlertDialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      backgroundColor: Colors.white,
+      backgroundColor: cardBg,
       title: Row(
-        children: const [
-          Icon(Icons.settings_outlined, color: AppColors.forestGreen, size: 22),
-          SizedBox(width: 8),
+        children: [
+          Icon(Icons.settings_outlined, color: accent, size: 22),
+          const SizedBox(width: 8),
           Text(
             'App Settings',
-            style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.forestGreen, fontSize: 18),
+            style: TextStyle(fontWeight: FontWeight.w800, color: textPrimary, fontSize: 18),
           ),
         ],
       ),
       content: _isLoading
-          ? const SizedBox(
+          ? SizedBox(
               height: 120,
-              child: Center(child: CircularProgressIndicator(color: AppColors.forestGreen)),
+              child: Center(child: CircularProgressIndicator(color: accent)),
             )
           : SingleChildScrollView(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // 1. Push Notifications Toggle
                   Container(
                     padding: const EdgeInsets.symmetric(vertical: 4),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
-                      color: effectivePushActive ? const Color(0xFFFAF7EE) : const Color(0xFFF7F7F7),
+                      color: effectivePushActive ? tileBg : (isDark ? const Color(0xFF161616) : const Color(0xFFF7F7F7)),
                     ),
                     child: SwitchListTile(
-                      title: const Text(
+                      title: Text(
                         'Push Notifications',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.forestGreen),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary),
                       ),
                       subtitle: Text(
                         !_osPermissionGranted
                             ? 'Blocked by phone settings • Tap to configure'
                             : (_pushNotificationsPref
-                                ? 'Alerts active (Orders, Subscriptions, Payments)'
+                                ? (isDark
+                                    ? 'Alerts active (Orders, Pre-Order Slots, Payments)'
+                                    : 'Alerts active (Orders, Subscriptions, Payments)')
                                 : 'Alerts muted by customer'),
                         style: TextStyle(
                           fontSize: 11.5,
                           color: !_osPermissionGranted
-                              ? Colors.red.shade700
-                              : (_pushNotificationsPref ? const Color(0xFF4A6B53) : Colors.grey.shade600),
+                              ? Colors.redAccent
+                              : (_pushNotificationsPref ? textMuted : Colors.grey),
                           fontWeight: !_osPermissionGranted ? FontWeight.w600 : FontWeight.normal,
                         ),
                       ),
                       value: effectivePushActive,
-                      activeThumbColor: AppColors.forestGreen,
+                      activeThumbColor: accent,
                       onChanged: (val) => _handlePushToggle(val),
                     ),
                   ),
@@ -191,49 +199,49 @@ class _AppSettingsDialogState extends State<AppSettingsDialog> with WidgetsBindi
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
                         onPressed: () => NotificationPermissionService.openSettings(),
-                        icon: const Icon(Icons.settings, size: 14, color: AppColors.forestGreen),
-                        label: const Flexible(
+                        icon: Icon(Icons.settings, size: 14, color: accent),
+                        label: Flexible(
                           child: Text(
                             'Open Device Notification Settings',
-                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: AppColors.forestGreen),
+                            style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: accent),
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ),
                     ),
                   ],
-                  const SizedBox(height: 12),
-
-                  // 2. Early Morning Reminders Toggle
-                  Container(
-                    padding: const EdgeInsets.symmetric(vertical: 4),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: _morningReminderPref ? const Color(0xFFFAF7EE) : const Color(0xFFF7F7F7),
-                    ),
-                    child: SwitchListTile(
-                      title: const Text(
-                        'Early Morning Reminders',
-                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppColors.forestGreen),
+                  if (!isDark) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(12),
+                        color: _morningReminderPref ? tileBg : const Color(0xFFF7F7F7),
                       ),
-                      subtitle: const Text(
-                        '5:30 AM daily milk dispatch alert with sound & vibration',
-                        style: TextStyle(fontSize: 11.5, color: Color(0xFF4A6B53)),
+                      child: SwitchListTile(
+                        title: Text(
+                          'Early Morning Reminders',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: textPrimary),
+                        ),
+                        subtitle: const Text(
+                          '5:30 AM daily milk dispatch alert with sound & vibration',
+                          style: TextStyle(fontSize: 11.5, color: Color(0xFF4A6B53)),
+                        ),
+                        value: _morningReminderPref,
+                        activeThumbColor: accent,
+                        onChanged: (val) => _handleMorningReminderToggle(val),
                       ),
-                      value: _morningReminderPref,
-                      activeThumbColor: AppColors.forestGreen,
-                      onChanged: (val) => _handleMorningReminderToggle(val),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: const Text(
+          child: Text(
             'Done',
-            style: TextStyle(color: AppColors.forestGreen, fontWeight: FontWeight.w800, fontSize: 15),
+            style: TextStyle(color: accent, fontWeight: FontWeight.w800, fontSize: 15),
           ),
         ),
       ],

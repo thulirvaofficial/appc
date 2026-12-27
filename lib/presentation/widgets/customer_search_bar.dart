@@ -77,6 +77,12 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
   @override
   Widget build(BuildContext context) {
     final hasText = widget.controller.text.isNotEmpty;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = isDark ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final bgColor = isDark ? const Color(0xFF222222) : Colors.white;
+    final borderIdle = isDark ? const Color(0xFF65512C) : const Color(0xFFD0DFCE);
+    final textCol = isDark ? const Color(0xFFF8F4E9) : const Color(0xFF173F2D);
+    final hintCol = isDark ? const Color(0xFFBDB8AC) : const Color(0xFF7A8E7A);
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
@@ -84,16 +90,16 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
       height: 52,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(26), // Perfect smooth capsule curve
+        color: bgColor,
+        borderRadius: BorderRadius.circular(26),
         border: Border.all(
-          color: _isFocused ? AppColors.forestGreen : const Color(0xFFD0DFCE),
+          color: _isFocused ? accent : borderIdle,
           width: _isFocused ? 2.0 : 1.2,
         ),
         boxShadow: _isFocused
             ? [
                 BoxShadow(
-                  color: AppColors.forestGreen.withValues(alpha: 0.25),
+                  color: accent.withValues(alpha: 0.22),
                   blurRadius: 14,
                   spreadRadius: 1,
                   offset: const Offset(0, 3),
@@ -101,7 +107,7 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
               ]
             : [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
                   blurRadius: 10,
                   offset: const Offset(0, 3),
                 ),
@@ -114,14 +120,14 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
           autofocus: widget.autoFocus,
           textInputAction: TextInputAction.search,
           textAlignVertical: TextAlignVertical.center,
-          cursorColor: AppColors.forestGreen,
+          cursorColor: accent,
           cursorWidth: 2.0,
           cursorHeight: 20,
           cursorRadius: const Radius.circular(2),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF173F2D),
+            color: textCol,
           ),
           onChanged: widget.onChanged,
           onSubmitted: widget.onSubmitted,
@@ -130,9 +136,9 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
             filled: false,
             fillColor: Colors.transparent,
             hintText: widget.hintText,
-            hintStyle: const TextStyle(
+            hintStyle: TextStyle(
               fontSize: 13.5,
-              color: Color(0xFF7A8E7A),
+              color: hintCol,
               fontWeight: FontWeight.w500,
             ),
             prefixIcon: Padding(
@@ -140,7 +146,7 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
               child: Icon(
                 Icons.search_rounded,
                 size: 22,
-                color: _isFocused ? AppColors.forestGreen : const Color(0xFF5D7A68),
+                color: _isFocused ? accent : hintCol,
               ),
             ),
             prefixIconConstraints: const BoxConstraints(minWidth: 46, minHeight: 52),
@@ -157,12 +163,12 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
                       child: Container(
                         width: 26,
                         height: 26,
-                        decoration: const BoxDecoration(
-                          color: Color(0xFFE5EDE2),
+                        decoration: BoxDecoration(
+                          color: isDark ? const Color(0xFF191919) : const Color(0xFFE5EDE2),
                           shape: BoxShape.circle,
                         ),
-                        child: const Center(
-                          child: Icon(Icons.close_rounded, size: 15, color: AppColors.forestGreen),
+                        child: Center(
+                          child: Icon(Icons.close_rounded, size: 15, color: accent),
                         ),
                       ),
                     ),
@@ -177,12 +183,12 @@ class _CustomerSearchBarState extends State<CustomerSearchBar> {
                             width: 28,
                             height: 28,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFAF7EE),
+                              color: isDark ? const Color(0xFF191919) : const Color(0xFFFAF7EE),
                               shape: BoxShape.circle,
-                              border: Border.all(color: const Color(0xFFDDEBDD)),
+                              border: Border.all(color: borderIdle),
                             ),
-                            child: const Center(
-                              child: Icon(Icons.tune_rounded, size: 16, color: AppColors.forestGreen),
+                            child: Center(
+                              child: Icon(Icons.tune_rounded, size: 16, color: accent),
                             ),
                           ),
                         ),

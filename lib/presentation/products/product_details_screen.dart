@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/services/cart_notification_service.dart';
@@ -23,10 +24,38 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
 
 class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   int _quantity = 1;
+  int _activeImageIdx = 0;
   ProductVariantModel? _selectedVariant;
   String? _selectedCut;
   String? _selectedCleaning;
   bool _isFavorite = false;
+
+  Future<void> _shareProduct(ProductModel p, bool isKc) async {
+    final price = (_selectedVariant?.price ?? p.price).toStringAsFixed(0);
+    final brand = isKc ? 'Kari & Catch — Meat & Seafood' : 'THULIRVA — Dairy & Agro';
+    final desc = (p.shortDescription?.trim().isNotEmpty == true)
+        ? p.shortDescription!.trim()
+        : (p.description?.trim().isNotEmpty == true
+            ? p.description!.trim()
+            : (isKc
+                ? 'Freshly cut & hygienically cleaned to order.'
+                : 'Fresh, pure farm produce delivered to your doorstep.'));
+    final msg = '$brand\n${p.name} — ₹$price\n$desc\n\nShop now: ${p.publicShareUrl}';
+    try {
+      await SharePlus.instance.share(
+        ShareParams(
+          text: msg,
+          subject: '${p.name} | $brand',
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Link ready: ${p.publicShareUrl}')),
+        );
+      }
+    }
+  }
 
   @override
   void initState() {
@@ -75,15 +104,7 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
           IconButton(
             tooltip: 'Share Product',
             icon: Icon(Icons.share_outlined, color: accent),
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(isKc ? 'Sharing Kari & Catch fresh cut...' : 'Sharing THULIRVA fresh product...'),
-                  duration: const Duration(seconds: 1),
-                  behavior: SnackBarBehavior.floating,
-                ),
-              );
-            },
+            onPressed: () => _shareProduct(p, isKc),
           ),
           Consumer(
             builder: (context, ref, _) {
@@ -118,17 +139,64 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Product Image Showcase (Responsive & never cropped)
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 280),
-                    child: ProductImageFrame.forProduct(
-                      product: p,
-                      aspectRatio: 4 / 3,
-                      fit: BoxFit.contain,
-                      padding: const EdgeInsets.all(12),
-                      backgroundColor: isKc ? const Color(0xFF191919) : const Color(0xFFFAF8EF),
-                      borderRadius: BorderRadius.zero,
-                    ),
+                  // Product Image Showcase / Gallery (Responsive & never cropped)
+                  Builder(
+                    builder: (context) {
+                      final gallery = p.fullGalleryUrls;
+                      final frameBg = isKc ? const Color(0xFF191919) : const Color(0xFFFAF8EF);
+                      if (gallery.length <= 1) {
+                        return ConstrainedBox(
+                          constraints: const BoxConstraints(maxHeight: 280),
+                          child: ProductImageFrame.forProduct(
+                            product: p,
+                            aspectRatio: 4 / 3,
+                            fit: BoxFit.contain,
+                            padding: const EdgeInsets.all(12),
+                            backgroundColor: frameBg,
+                            borderRadius: BorderRadius.zero,
+                          ),
+                        );
+                      }
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            height: 260,
+                            child: PageView.builder(
+                              itemCount: gallery.length,
+                              onPageChanged: (i) => setState(() => _activeImageIdx = i),
+                              itemBuilder: (_, idx) => ProductImageFrame(
+                                product: p,
+                                imageUrl: gallery[idx],
+                                aspectRatio: 4 / 3,
+                                fit: BoxFit.contain,
+                                padding: const EdgeInsets.all(12),
+                                backgroundColor: frameBg,
+                                borderRadius: BorderRadius.zero,
+                              ),
+                            ),
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: List.generate(
+                                gallery.length,
+                                (i) => Container(
+                                  width: _activeImageIdx == i ? 18 : 6,
+                                  height: 6,
+                                  margin: const EdgeInsets.symmetric(horizontal: 3),
+                                  decoration: BoxDecoration(
+                                    color: _activeImageIdx == i ? accent : borderClr,
+                                    borderRadius: BorderRadius.circular(3),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      );
+                    },
                   ),
 
                   Padding(
@@ -542,10 +610,14 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                       child: ElevatedButton(
                         onPressed: (_selectedVariant?.stock ?? p.stock) > 0
                             ? () {
+                                final prefs = [
+                                  if (_selectedCut != null && _selectedCut!.trim().isNotEmpty) _selectedCut!.trim(),
+                                  if (_selectedCleaning != null && _selectedCleaning!.trim().isNotEmpty) _selectedCleaning!.trim(),
+                                ].join(' • ');
                                 ref.read(cartProvider.notifier).addToCart(
                                       p,
                                       quantity: _quantity,
-                                      variant: _selectedCut ?? _selectedCleaning,
+                                      variant: prefs.isNotEmpty ? prefs : null,
                                       variantModel: _selectedVariant,
                                     );
                                 CartNotificationService.show(productName: p.name);
@@ -605,7 +677,9 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   }
 
   Widget _buildRelatedProductsSection(BuildContext context, WidgetRef ref, ProductModel currentProduct) {
-    final allProducts = ref.watch(productProvider).allProducts;
+    final allProducts = ref.watch(productProvider).allProducts
+        .where((prod) => prod.serviceType == currentProduct.serviceType)
+        .toList();
     final related = allProducts
         .where((prod) => prod.id != currentProduct.id && prod.category == currentProduct.category)
         .toList();

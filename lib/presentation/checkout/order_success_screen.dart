@@ -11,6 +11,13 @@ class OrderSuccessScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final isKc = order.isKcOrder;
+    final isCod = order.paymentMethod.toUpperCase().contains('COD') || order.paymentMethod.toLowerCase().contains('cash');
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final bgColor = isKc ? const Color(0xFF101010) : Colors.white;
+    final textPrimary = isKc ? const Color(0xFFF8F4E9) : AppColors.textDark;
+    final textMuted = isKc ? const Color(0xFFBDB8AC) : AppColors.textMuted;
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
@@ -23,16 +30,15 @@ class OrderSuccessScreen extends StatelessWidget {
         }
       },
       child: Scaffold(
-        backgroundColor: Colors.white,
+        backgroundColor: bgColor,
         body: SafeArea(
           child: Stack(
             children: [
-              // Top Right Close "✕" Button (Mockup Screen 10)
               Positioned(
                 top: 10,
                 right: 12,
                 child: IconButton(
-                  icon: const Icon(Icons.close, color: AppColors.textDark, size: 24),
+                  icon: Icon(Icons.close, color: textPrimary, size: 24),
                   onPressed: () {
                     Navigator.pushAndRemoveUntil(
                       context,
@@ -50,70 +56,61 @@ class OrderSuccessScreen extends StatelessWidget {
                   children: [
                     const Spacer(),
 
-                    // Confetti and Big Solid Green Checkmark
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        // Confetti stars/sparkles
-                        Positioned(top: 0, left: 10, child: Text('✨', style: TextStyle(fontSize: 18))),
-                        Positioned(top: 10, right: 15, child: Text('🎉', style: TextStyle(fontSize: 16))),
-                        Positioned(bottom: 0, left: 20, child: Text('🌾', style: TextStyle(fontSize: 16))),
-                        Positioned(bottom: 5, right: 10, child: Text('✨', style: TextStyle(fontSize: 18))),
-
-                        Container(
-                          width: 84,
-                          height: 84,
-                          decoration: const BoxDecoration(
-                            color: AppColors.naturalGreen,
-                            shape: BoxShape.circle,
-                          ),
-                          child: const Icon(
-                            Icons.check,
-                            color: Colors.white,
-                            size: 48,
-                          ),
-                        ),
-                      ],
+                    Container(
+                      width: 84,
+                      height: 84,
+                      decoration: BoxDecoration(
+                        color: isKc ? const Color(0xFFD6A85F) : AppColors.naturalGreen,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Icons.check,
+                        color: isKc ? const Color(0xFF101010) : Colors.white,
+                        size: 48,
+                      ),
                     ),
                     const SizedBox(height: 24),
 
-                    // Headline
-                    const Text(
-                      'Order Placed\nSuccessfully!',
+                    Text(
+                      isKc ? 'Pre-Order Confirmed!' : 'Order Placed\nSuccessfully!',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
                         height: 1.25,
-                        color: AppColors.textDark,
+                        color: textPrimary,
                       ),
                     ),
                     const SizedBox(height: 10),
 
-                    // Order ID Subtitle (Mockup Screen 10)
                     Text(
-                      'Order ID: #${order.id}',
-                      style: const TextStyle(
+                      'Order ID: ${order.formattedOrderId}',
+                      style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
-                        color: AppColors.textMuted,
+                        color: textMuted,
                       ),
                     ),
                     const SizedBox(height: 14),
 
-                    // Description
                     Container(
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEDF7EB),
+                        color: isKc ? const Color(0xFF222222) : const Color(0xFFEDF7EB),
                         borderRadius: BorderRadius.circular(10),
-                        border: Border.all(color: const Color(0xFFC8DBBF)),
+                        border: Border.all(color: isKc ? const Color(0xFF65512C) : const Color(0xFFC8DBBF)),
                       ),
-                      child: const Text(
-                        'Payment details submitted successfully.\nYour payment is awaiting verification by farm operations.',
+                      child: Text(
+                        isCod
+                            ? (isKc
+                                ? 'Cash on Delivery selected. Please keep the total ready for your scheduled Kari & Catch slot.'
+                                : 'Cash on Delivery selected. Please keep the total ready at your doorstep.')
+                            : (isKc
+                                ? 'Payment reference submitted successfully.\nAwaiting verification by Kari & Catch team.'
+                                : 'Payment details submitted successfully.\nYour payment is awaiting verification by our operations team.'),
                         textAlign: TextAlign.center,
                         style: TextStyle(
-                          color: AppColors.forestGreen,
+                          color: accent,
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
                           height: 1.4,

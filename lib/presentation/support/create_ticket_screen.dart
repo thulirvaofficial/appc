@@ -1,45 +1,78 @@
 import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/constants/app_colors.dart';
-import '../../core/network/api_client.dart';
+import '../../providers/api_provider.dart';
+import '../../providers/auth_provider.dart';
+import '../../providers/service_provider.dart';
 
-class CreateTicketScreen extends StatefulWidget {
+class CreateTicketScreen extends ConsumerStatefulWidget {
   final String? prefillOrderId;
+  final String? prefillCategory;
+  final String? serviceTypeOverride;
 
-  const CreateTicketScreen({super.key, this.prefillOrderId});
+  const CreateTicketScreen({
+    super.key,
+    this.prefillOrderId,
+    this.prefillCategory,
+    this.serviceTypeOverride,
+  });
 
   @override
-  State<CreateTicketScreen> createState() => _CreateTicketScreenState();
+  ConsumerState<CreateTicketScreen> createState() => _CreateTicketScreenState();
 }
 
-class _CreateTicketScreenState extends State<CreateTicketScreen> {
+class _CreateTicketScreenState extends ConsumerState<CreateTicketScreen> {
   final _formKey = GlobalKey<FormState>();
-  final ApiClient _apiClient = ApiClient();
 
   final TextEditingController _subjectController = TextEditingController();
   final TextEditingController _descController = TextEditingController();
   final TextEditingController _orderIdController = TextEditingController();
 
-  String _selectedCategory = 'Order Delay';
+  late String _selectedCategory;
   String _selectedPriority = 'NORMAL';
   File? _attachment;
   bool _isSubmitting = false;
 
-  final List<String> _categories = [
-    'Order Delay',
-    'Quality Issue',
-    'Payment / Refund',
-    'Damaged Items',
-    'Subscription Query',
-    'App Issue',
-    'Other Query',
-  ];
+  bool get _isKcEffective {
+    if (widget.serviceTypeOverride != null && widget.serviceTypeOverride!.isNotEmpty) {
+      final s = widget.serviceTypeOverride!.toLowerCase();
+      return s == 'meat_seafood' || s == 'kc';
+    }
+    return ref.read(activeServiceProvider).isKc;
+  }
+
+  List<String> _categoriesFor(bool isKc) => isKc
+      ? const [
+          'Missing Items',
+          'Incorrect Items',
+          'Quality Issue',
+          'Delivery Problem',
+          'Payment Problem',
+          'Refund Assistance',
+          'Other Query',
+        ]
+      : const [
+          'Missing Items',
+          'Incorrect Items',
+          'Quality Issue',
+          'Delivery Problem',
+          'Payment Problem',
+          'Refund Assistance',
+          'Subscription Query',
+          'Other Query',
+        ];
 
   @override
   void initState() {
     super.initState();
+    final isKc = _isKcEffective;
+    final cats = _categoriesFor(isKc);
+    _selectedCategory = (widget.prefillCategory != null && cats.contains(widget.prefillCategory))
+        ? widget.prefillCategory!
+        : cats.first;
     if (widget.prefillOrderId != null && widget.prefillOrderId!.isNotEmpty) {
       _orderIdController.text = widget.prefillOrderId!;
     }
@@ -56,21 +89,30 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
   Future<void> _pickAttachment() async {
     final picker = ImagePicker();
     final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
-    if (picked != null) {
+    if (picked != null && mounted) {
       setState(() => _attachment = File(picked.path));
     }
   }
 
   Future<void> _submitTicket() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate() || _isSubmitting) return;
 
     setState(() => _isSubmitting = true);
     try {
+      final api = ref.read(apiClientProvider);
+      final user = ref.read(authProvider).user;
+      final svcType = widget.serviceTypeOverride?.isNotEmpty == true
+          ? widget.serviceTypeOverride!
+          : ref.read(activeServiceProvider).apiValue;
+
       final mapData = <String, dynamic>{
         'category': _selectedCategory,
+        'issue_category': _selectedCategory,
         'subject': _subjectController.text.trim(),
         'description': _descController.text.trim(),
         'priority': _selectedPriority,
+        'service_type': svcType,
+        if (user?.id != null) 'customer_id': user!.id.toString(),
       };
 
       if (_orderIdController.text.trim().isNotEmpty) {
@@ -85,14 +127,14 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
       }
 
       final formData = FormData.fromMap(mapData);
-      final res = await _apiClient.dio.post('support/tickets', data: formData);
+      final res = await api.dio.post('support/tickets', data: formData);
 
       if (res.data != null && res.data['success'] == true) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              backgroundColor: AppColors.forestGreen,
-              content: Text('Support ticket submitted successfully! Our team will respond shortly.'),
+            SnackBar(
+              backgroundColor: _isKcEffective ? const Color(0xFF222222) : AppColors.forestGreen,
+              content: const Text('Support ticket submitted successfully! Our team will respond shortly.'),
             ),
           );
           Navigator.pop(context, true);
@@ -105,7 +147,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             backgroundColor: Colors.red.shade700,
-            content: Text('Error: $e'),
+            content: Text('Error submitting ticket: $e'),
           ),
         );
       }
@@ -116,14 +158,37 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final isKc = _isKcEffective;
+    final bgColor = isKc ? const Color(0xFF101010) : const Color(0xFFF9FAF8);
+    final headerColor = isKc ? const Color(0xFF191919) : AppColors.forestGreen;
+    final cardColor = isKc ? const Color(0xFF222222) : Colors.white;
+    final borderColor = isKc ? const Color(0xFF65512C) : Colors.grey.shade300;
+    final textPrimary = isKc ? const Color(0xFFF8F4E9) : AppColors.textDark;
+    final textMuted = isKc ? const Color(0xFFBDB8AC) : Colors.grey.shade600;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
+    final cats = _categoriesFor(isKc);
+    if (!cats.contains(_selectedCategory)) _selectedCategory = cats.first;
+
+    InputDecoration fieldDec(String hint) => InputDecoration(
+          hintText: hint,
+          hintStyle: TextStyle(color: textMuted, fontSize: 13),
+          filled: true,
+          fillColor: cardColor,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: borderColor)),
+          focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: accent, width: 1.5)),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        );
+
     return Scaffold(
-      backgroundColor: const Color(0xFFF9FAF8),
+      backgroundColor: bgColor,
       appBar: AppBar(
-        backgroundColor: AppColors.forestGreen,
+        backgroundColor: headerColor,
+        foregroundColor: isKc ? const Color(0xFFF8F4E9) : Colors.white,
         elevation: 0,
-        title: const Text(
-          'Raise Support Ticket',
-          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+        title: Text(
+          isKc ? 'Kari & Catch Support Ticket' : 'Raise Support Ticket',
+          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
       ),
       body: SingleChildScrollView(
@@ -133,22 +198,23 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Notice banner
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppColors.forestGreen.withValues(alpha: 0.08),
+                  color: isKc ? const Color(0xFF191919) : AppColors.forestGreen.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: AppColors.forestGreen.withValues(alpha: 0.2)),
+                  border: Border.all(color: isKc ? const Color(0xFF65512C) : AppColors.forestGreen.withValues(alpha: 0.2)),
                 ),
                 child: Row(
-                  children: const [
-                    Icon(Icons.shield_outlined, color: AppColors.forestGreen, size: 20),
-                    SizedBox(width: 10),
+                  children: [
+                    Icon(Icons.shield_outlined, color: accent, size: 20),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Our customer care team typically resolves delivery and product issues within 2 to 4 hours.',
-                        style: TextStyle(fontSize: 12, color: AppColors.forestGreen, height: 1.3),
+                        isKc
+                            ? 'Kari & Catch care team handles cut, quality, delivery & refund issues promptly.'
+                            : 'Our customer care team typically resolves delivery and product issues within 2 to 4 hours.',
+                        style: TextStyle(fontSize: 12, color: isKc ? const Color(0xFFF8F4E9) : AppColors.forestGreen, height: 1.3),
                       ),
                     ),
                   ],
@@ -156,21 +222,22 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Category dropdown
-              const Text('Issue Category', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Issue Category', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: cardColor,
                   borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: Colors.grey.shade300),
+                  border: Border.all(color: borderColor),
                 ),
                 child: DropdownButtonHideUnderline(
                   child: DropdownButton<String>(
                     value: _selectedCategory,
                     isExpanded: true,
-                    items: _categories.map((c) => DropdownMenuItem(value: c, child: Text(c, style: const TextStyle(fontSize: 14)))).toList(),
+                    dropdownColor: cardColor,
+                    style: TextStyle(fontSize: 14, color: textPrimary),
+                    items: cats.map((c) => DropdownMenuItem(value: c, child: Text(c))).toList(),
                     onChanged: (val) {
                       if (val != null) setState(() => _selectedCategory = val);
                     },
@@ -179,19 +246,13 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Subject field
-              const Text('Subject', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Subject', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _subjectController,
-                decoration: InputDecoration(
-                  hintText: 'e.g. Milk delivery delayed for morning slot',
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                style: TextStyle(color: textPrimary),
+                decoration: fieldDec(
+                  isKc ? 'e.g. Missing item in Kari & Catch pre-order' : 'e.g. Delivery delayed for morning slot',
                 ),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) return 'Subject is required';
@@ -201,52 +262,35 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Order ID (Optional)
-              const Text('Related Order ID (Optional)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Related Order ID (Optional)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _orderIdController,
-                decoration: InputDecoration(
-                  hintText: 'e.g. THU-20261118-0042',
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                ),
+                style: TextStyle(color: textPrimary),
+                decoration: fieldDec(isKc ? 'e.g. KC-20261227-0042' : 'e.g. THU-20261227-0042'),
               ),
               const SizedBox(height: 16),
 
-              // Priority Selector
-              const Text('Priority Level', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Priority Level', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               Row(
                 children: [
-                  _priorityChip('NORMAL', 'Normal'),
+                  _priorityChip('NORMAL', 'Normal', accent, cardColor, borderColor, textPrimary, isKc),
                   const SizedBox(width: 8),
-                  _priorityChip('HIGH', 'High'),
+                  _priorityChip('HIGH', 'High', accent, cardColor, borderColor, textPrimary, isKc),
                   const SizedBox(width: 8),
-                  _priorityChip('URGENT', 'Urgent'),
+                  _priorityChip('URGENT', 'Urgent', accent, cardColor, borderColor, textPrimary, isKc),
                 ],
               ),
               const SizedBox(height: 16),
 
-              // Description
-              const Text('Describe Your Issue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Describe Your Issue', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               TextFormField(
                 controller: _descController,
                 maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: 'Provide complete details to help us resolve quickly...',
-                  hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                  filled: true,
-                  fillColor: Colors.white,
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
-                  contentPadding: const EdgeInsets.all(14),
-                ),
+                style: TextStyle(color: textPrimary),
+                decoration: fieldDec('Provide complete details to help us resolve quickly...'),
                 validator: (val) {
                   if (val == null || val.trim().isEmpty) return 'Description is required';
                   if (val.trim().length < 10) return 'Please describe in at least 10 characters';
@@ -255,8 +299,7 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Attachment
-              const Text('Attach Photo or Proof (Optional)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: AppColors.textDark)),
+              Text('Attach Photo or Proof (Optional)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: textPrimary)),
               const SizedBox(height: 6),
               if (_attachment == null)
                 InkWell(
@@ -265,15 +308,15 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: Colors.grey.shade300, style: BorderStyle.solid),
+                      border: Border.all(color: borderColor),
                     ),
                     child: Column(
-                      children: const [
-                        Icon(Icons.camera_alt_outlined, color: AppColors.forestGreen, size: 28),
-                        SizedBox(height: 6),
-                        Text('Tap to select photo from gallery', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                      children: [
+                        Icon(Icons.camera_alt_outlined, color: accent, size: 28),
+                        const SizedBox(height: 6),
+                        Text('Tap to select photo from gallery', style: TextStyle(fontSize: 12, color: textMuted)),
                       ],
                     ),
                   ),
@@ -300,28 +343,27 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
                     ),
                   ],
                 ),
-              const SizedBox(height: 28),
-
-              // Submit Button
+              const SizedBox(height: 24),
               SizedBox(
                 width: double.infinity,
                 height: 48,
                 child: ElevatedButton(
-                  onPressed: _isSubmitting ? null : _submitTicket,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.forestGreen,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    backgroundColor: accent,
+                    foregroundColor: isKc ? const Color(0xFF101010) : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                   ),
+                  onPressed: _isSubmitting ? null : _submitTicket,
                   child: _isSubmitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                      ? SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: isKc ? const Color(0xFF101010) : Colors.white,
+                          ),
                         )
-                      : const Text(
-                          'Submit Support Ticket',
-                          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.white),
-                        ),
+                      : const Text('Submit Support Ticket', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
                 ),
               ),
             ],
@@ -331,23 +373,31 @@ class _CreateTicketScreenState extends State<CreateTicketScreen> {
     );
   }
 
-  Widget _priorityChip(String value, String label) {
-    final isSelected = _selectedPriority == value;
-    Color chipColor = Colors.grey;
-    if (value == 'URGENT') chipColor = Colors.red;
-    if (value == 'HIGH') chipColor = Colors.orange;
-    if (value == 'NORMAL') chipColor = AppColors.forestGreen;
-
-    return ChoiceChip(
-      label: Text(label, style: TextStyle(color: isSelected ? Colors.white : chipColor, fontWeight: FontWeight.bold, fontSize: 12)),
-      selected: isSelected,
-      selectedColor: chipColor,
-      backgroundColor: Colors.white,
-      side: BorderSide(color: chipColor),
-      onSelected: (val) {
-        if (val) setState(() => _selectedPriority = value);
-      },
+  Widget _priorityChip(
+    String value,
+    String label,
+    Color accent,
+    Color cardColor,
+    Color borderColor,
+    Color textPrimary,
+    bool isKc,
+  ) {
+    final selected = _selectedPriority == value;
+    return Expanded(
+      child: ChoiceChip(
+        label: Text(label),
+        selected: selected,
+        onSelected: (_) => setState(() => _selectedPriority = value),
+        selectedColor: accent,
+        backgroundColor: cardColor,
+        labelStyle: TextStyle(
+          color: selected ? (isKc ? const Color(0xFF101010) : Colors.white) : textPrimary,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+        side: BorderSide(color: selected ? accent : borderColor),
+        showCheckmark: false,
+      ),
     );
   }
 }
-

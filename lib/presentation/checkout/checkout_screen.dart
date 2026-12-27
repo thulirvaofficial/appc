@@ -1464,10 +1464,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                       ),
                                       child: Row(
                                         children: [
-                                          Radio<String>(
+                                        Radio<String>(
                                             value: 'COD',
-                                            groupValue: _paymentMode,
-                                            onChanged: isCodBlocked ? null : (v) => setState(() => _paymentMode = 'COD'),
+                                            enabled: !isCodBlocked,
                                             activeColor: const Color(0xFFD97706),
                                           ),
                                           const SizedBox(width: 6),
@@ -1596,7 +1595,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                                 child: Text(
                                   bizConfig.merchantName.isNotEmpty
                                       ? bizConfig.merchantName.toUpperCase()
-                                      : 'THULIRVA OFFICIAL MERCHANT',
+                                      : (isKc ? 'KARI & CATCH OFFICIAL' : 'THULIRVA OFFICIAL MERCHANT'),
                                   style: const TextStyle(color: Color(0xFFF7D97B), fontSize: 9.5, fontWeight: FontWeight.w800, letterSpacing: 0.8),
                                 ),
                               ),
@@ -1944,11 +1943,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: const Border(top: BorderSide(color: AppColors.border)),
+              color: activeSvc.headerColor,
+              border: Border(top: BorderSide(color: activeSvc.borderColor)),
               boxShadow: [
                 BoxShadow(
-                  color: AppColors.forestGreen.withValues(alpha: 0.08),
+                  color: Colors.black.withValues(alpha: isKc ? 0.35 : 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, -3),
                 ),

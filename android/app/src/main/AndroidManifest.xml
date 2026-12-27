@@ -14,7 +14,7 @@
         android:label="THULIRVA"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="false">
 
         <!-- Google Maps API Key -->
         <meta-data
@@ -36,6 +36,25 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <!-- Verified HTTPS App Links for Thulirva & Kari & Catch products, orders, support -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="https" android:host="thulirva.com" android:pathPrefix="/pages/product.html"/>
+                <data android:scheme="https" android:host="thulirva.com" android:pathPrefix="/kc/product.html"/>
+                <data android:scheme="https" android:host="thulirva.com" android:pathPrefix="/kc/"/>
+                <data android:scheme="https" android:host="www.thulirva.com" android:pathPrefix="/pages/product.html"/>
+                <data android:scheme="https" android:host="www.thulirva.com" android:pathPrefix="/kc/product.html"/>
+            </intent-filter>
+            <!-- Custom scheme deep link support -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="thulirva"/>
+                <data android:scheme="kariandcatch"/>
             </intent-filter>
         </activity>
         <meta-data

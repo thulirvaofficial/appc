@@ -9,6 +9,7 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/id_formatter.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/service_provider.dart';
 import '../widgets/thulirva_app_bar.dart';
 
 class MyProfileScreen extends ConsumerStatefulWidget {
@@ -513,18 +514,26 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
   Widget build(BuildContext context) {
     final authState = ref.watch(authProvider);
     final user = authState.user;
+    final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
 
-    final initial = (user?.name.isNotEmpty == true) ? user!.name[0].toUpperCase() : 'T';
+    final initial = (user?.name.isNotEmpty == true)
+        ? user!.name[0].toUpperCase()
+        : (isKc ? 'K' : 'T');
     final photoUrl = user?.profilePhoto != null && user!.profilePhoto!.isNotEmpty
         ? ApiEndpoints.resolveImageUrl(user.profilePhoto!)
         : null;
 
-    final memberSinceText = user?.createdAt != null && user!.createdAt!.isNotEmpty
-        ? DateFormat('dd MMM yyyy').format(DateTime.tryParse(user.createdAt!) ?? DateTime.now())
+    final parsedCreated = user?.createdAt != null && user!.createdAt!.isNotEmpty
+        ? DateTime.tryParse(user.createdAt!)
+        : null;
+    final memberSinceText = parsedCreated != null
+        ? DateFormat('dd MMM yyyy').format(parsedCreated)
         : 'Registered Customer';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: svc.canvasColor,
       appBar: ThulirvaAppBar(
         showBack: true,
         onBack: () => Navigator.pop(context),
@@ -532,7 +541,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
         showCart: false,
         customActions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: AppColors.forestGreen),
+            icon: Icon(Icons.edit_outlined, color: accent),
             tooltip: 'Edit Profile',
             onPressed: _showEditProfileModal,
           ),
@@ -540,7 +549,7 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
       ),
       body: SafeArea(
         child: RefreshIndicator(
-          color: AppColors.forestGreen,
+          color: accent,
           onRefresh: () async {
             await ref.read(authProvider.notifier).fetchProfile();
           },

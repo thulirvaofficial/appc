@@ -44,22 +44,25 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
     final loyaltyCfg = Map<String, dynamic>.from(st.configs['loyalty'] ?? {});
 
     final svc = ref.watch(activeServiceProvider);
+    final isKc = svc.isKc;
+    final accent = isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen;
 
     return Scaffold(
       backgroundColor: svc.canvasColor,
       appBar: AppBar(
-        backgroundColor: svc.primaryColor,
-        foregroundColor: Colors.white,
-        title: const Text('Wallet, Loyalty & Rewards'),
+        backgroundColor: svc.headerColor,
+        foregroundColor: isKc ? const Color(0xFFF8F4E9) : AppColors.forestGreen,
+        elevation: 0,
+        title: Text(isKc ? 'Wallet & Rewards' : 'Wallet, Loyalty & Rewards'),
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: Icon(Icons.refresh, color: accent),
             onPressed: () => ref.read(rewardsProvider.notifier).fetchSummary(),
           ),
         ],
       ),
       body: st.isLoading && st.wallet.isEmpty
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator(color: accent))
           : (st.error != null && st.error!.isNotEmpty && st.wallet.isEmpty)
               ? Center(
                   child: Padding(
@@ -67,21 +70,21 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.account_balance_wallet_outlined, size: 48, color: Color(0xFFD6B45C)),
+                        Icon(Icons.account_balance_wallet_outlined, size: 48, color: accent),
                         const SizedBox(height: 12),
-                        const Text(
+                        Text(
                           'Wallet & Rewards Unavailable',
-                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary),
                         ),
                         const SizedBox(height: 6),
                         Text(
                           _safeRewardsError(st.error!),
                           textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.black54, fontSize: 13),
+                          style: TextStyle(color: svc.textSecondary, fontSize: 13),
                         ),
                         const SizedBox(height: 16),
                         ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen, foregroundColor: Colors.white),
+                          style: ElevatedButton.styleFrom(backgroundColor: svc.buttonBg, foregroundColor: svc.buttonFg),
                           onPressed: () => ref.read(rewardsProvider.notifier).fetchSummary(),
                           icon: const Icon(Icons.refresh, size: 18),
                           label: const Text('Try Again'),
@@ -91,6 +94,7 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                   ),
                 )
               : RefreshIndicator(
+              color: accent,
               onRefresh: () => ref.read(rewardsProvider.notifier).fetchSummary(),
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -100,17 +104,21 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: [svc.primaryColor, svc.darkColor],
+                        colors: isKc
+                            ? const [Color(0xFF222222), Color(0xFF101010)]
+                            : [svc.primaryColor, svc.darkColor],
                       ),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: svc.accentColor),
+                      border: Border.all(color: accent),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'MY THULIRVA WALLET • AVAILABLE BALANCE',
-                          style: TextStyle(color: Color(0xFFE6C15A), fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.1),
+                        Text(
+                          isKc
+                              ? 'MY KARI & CATCH WALLET • AVAILABLE BALANCE'
+                              : 'MY THULIRVA WALLET • AVAILABLE BALANCE',
+                          style: TextStyle(color: accent, fontSize: 11, fontWeight: FontWeight.w700, letterSpacing: 1.0),
                         ),
                         const SizedBox(height: 6),
                         Text(
@@ -120,14 +128,14 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                         const SizedBox(height: 6),
                         Text(
                           'Credits: ₹${((st.wallet['total_credits'] ?? 0) as num).toStringAsFixed(2)}  •  Debits: ₹${((st.wallet['total_debits'] ?? 0) as num).toStringAsFixed(2)}',
-                          style: const TextStyle(color: Color(0xFFC8DBBF), fontSize: 12),
+                          style: TextStyle(color: isKc ? const Color(0xFFBDB8AC) : const Color(0xFFC8DBBF), fontSize: 12),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 14),
 
-                  // 3, 4, 5. Loyalty Points, Cashback, Bottle Deposits
+                  // 3, 4. Loyalty Points & Cashback (Hide Bottle Deposits on KC!)
                   Row(
                     children: [
                       Expanded(
@@ -135,6 +143,7 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                           'Loyalty Points',
                           '${st.loyaltyPoints} pts',
                           'Worth ₹${st.loyaltyValueInr.toStringAsFixed(2)}',
+                          svc,
                         ),
                       ),
                       const SizedBox(width: 10),
@@ -143,27 +152,39 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                           'Cashback',
                           '₹${st.availableCashback.toStringAsFixed(2)}',
                           'Earned: ₹${((st.cashback['earned_total'] ?? 0) as num).toStringAsFixed(0)}',
+                          svc,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  _metricCard(
-                    'Bottle Deposit Rewards',
-                    '₹${st.eligibleDepositRewards.toStringAsFixed(2)} eligible',
-                    'Deposits Paid: ₹${((st.deposits['total_deposits_paid'] ?? 0) as num).toStringAsFixed(2)}  •  Claimed: ₹${((st.deposits['claimed_rewards'] ?? 0) as num).toStringAsFixed(2)}',
-                  ),
+                  if (!isKc) ...[
+                    const SizedBox(height: 10),
+                    _metricCard(
+                      'Bottle Deposit Rewards',
+                      '₹${st.eligibleDepositRewards.toStringAsFixed(2)} eligible',
+                      'Deposits Paid: ₹${((st.deposits['total_deposits_paid'] ?? 0) as num).toStringAsFixed(2)}  •  Claimed: ₹${((st.deposits['claimed_rewards'] ?? 0) as num).toStringAsFixed(2)}',
+                      svc,
+                    ),
+                  ],
 
                   if (st.availableCashback > 0) ...[
                     const SizedBox(height: 12),
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen, foregroundColor: Colors.white),
+                      style: ElevatedButton.styleFrom(backgroundColor: svc.buttonBg, foregroundColor: svc.buttonFg),
                       onPressed: () async {
-                        final ok = await ref.read(rewardsProvider.notifier).claimCashback();
-                        if (mounted && ok) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Cashback credited to your wallet!')),
-                          );
+                        try {
+                          final ok = await ref.read(rewardsProvider.notifier).claimCashback();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(ok ? 'Cashback credited to your wallet!' : 'Could not claim cashback right now.')),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(_safeRewardsError(e.toString()))),
+                            );
+                          }
                         }
                       },
                       icon: const Icon(Icons.account_balance_wallet_outlined),
@@ -171,44 +192,46 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                     ),
                   ],
 
-                  // 6. Claim Deposit Rewards
-                  const SizedBox(height: 16),
-                  const Text('Claim Bottle Deposit Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestGreen)),
-                  const SizedBox(height: 8),
-                  if (eligibleDeposits.isEmpty)
-                    const Text('No unclaimed bottle/container deposit rewards.', style: TextStyle(fontSize: 13, color: Colors.black54))
-                  else
-                    ...eligibleDeposits.map((d) => Card(
-                          color: Colors.white,
-                          child: ListTile(
-                            title: Text('${d['container_type']} (${d['reference_code']})', style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                            subtitle: Text('Paid: ₹${d['deposit_amount_paid']} → Reward: ₹${d['eligible_reward_amount']}'),
-                            trailing: ElevatedButton(
-                              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE6B943), foregroundColor: AppColors.forestGreen),
-                              onPressed: () async {
-                                try {
-                                  final ok = await ref.read(rewardsProvider.notifier).claimDepositReward(d['id']);
-                                  if (mounted && ok) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Deposit reward added to wallet!')),
-                                    );
+                  // 6. Claim Deposit Rewards (Thulirva dairy glass bottles ONLY)
+                  if (!isKc) ...[
+                    const SizedBox(height: 16),
+                    Text('Claim Bottle Deposit Rewards', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary)),
+                    const SizedBox(height: 8),
+                    if (eligibleDeposits.isEmpty)
+                      Text('No unclaimed bottle/container deposit rewards.', style: TextStyle(fontSize: 13, color: svc.textSecondary))
+                    else
+                      ...eligibleDeposits.map((d) => Card(
+                            color: svc.cardColor,
+                            child: ListTile(
+                              title: Text('${d['container_type']} (${d['reference_code']})', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: svc.textPrimary)),
+                              subtitle: Text('Paid: ₹${d['deposit_amount_paid']} → Reward: ₹${d['eligible_reward_amount']}', style: TextStyle(color: svc.textSecondary)),
+                              trailing: ElevatedButton(
+                                style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFE6B943), foregroundColor: AppColors.forestGreen),
+                                onPressed: () async {
+                                  try {
+                                    final ok = await ref.read(rewardsProvider.notifier).claimDepositReward(d['id']);
+                                    if (context.mounted && ok) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Deposit reward added to wallet!')),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text(_safeRewardsError(e.toString()))),
+                                      );
+                                    }
                                   }
-                                } catch (e) {
-                                  if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text(_safeRewardsError(e.toString()))),
-                                    );
-                                  }
-                                }
-                              },
-                              child: const Text('Claim'),
+                                },
+                                child: const Text('Claim'),
+                              ),
                             ),
-                          ),
-                        )),
+                          )),
+                  ],
 
                   // 7. Redeem Points
                   const SizedBox(height: 16),
-                  const Text('Redeem Loyalty Points', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestGreen)),
+                  Text('Redeem Loyalty Points', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary)),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -216,31 +239,39 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                         child: TextField(
                           controller: _pointsCtrl,
                           keyboardType: TextInputType.number,
-                          decoration: const InputDecoration(
+                          style: TextStyle(color: svc.textPrimary),
+                          decoration: InputDecoration(
                             hintText: 'Points to redeem to wallet',
+                            hintStyle: TextStyle(color: svc.textSecondary),
                             filled: true,
-                            fillColor: Colors.white,
-                            border: OutlineInputBorder(),
-                            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            fillColor: svc.cardColor,
+                            border: OutlineInputBorder(borderSide: BorderSide(color: svc.borderColor)),
+                            enabledBorder: OutlineInputBorder(borderSide: BorderSide(color: svc.borderColor)),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           ),
                         ),
                       ),
                       const SizedBox(width: 10),
                       ElevatedButton(
-                        style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen, foregroundColor: Colors.white),
+                        style: ElevatedButton.styleFrom(backgroundColor: svc.buttonBg, foregroundColor: svc.buttonFg),
                         onPressed: () async {
                           final pts = int.tryParse(_pointsCtrl.text.trim()) ?? 0;
-                          if (pts <= 0) return;
+                          if (pts <= 0 || pts > st.loyaltyPoints) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text(pts <= 0 ? 'Enter a valid number of points.' : 'You only have ${st.loyaltyPoints} points available.')),
+                            );
+                            return;
+                          }
                           try {
                             final ok = await ref.read(rewardsProvider.notifier).redeemPointsToWallet(pts);
-                            if (mounted && ok) {
+                            if (context.mounted && ok) {
                               _pointsCtrl.clear();
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text('Redeemed $pts points to wallet!')),
                               );
                             }
                           } catch (e) {
-                            if (mounted) {
+                            if (context.mounted) {
                               ScaffoldMessenger.of(context).showSnackBar(
                                 SnackBar(content: Text(_safeRewardsError(e.toString()))),
                               );
@@ -254,15 +285,24 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
 
                   // 8. Transaction History
                   const SizedBox(height: 18),
-                  const Text('Transaction History', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.forestGreen)),
+                  Text('Transaction History', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: svc.textPrimary)),
                   const SizedBox(height: 8),
                   Wrap(
                     spacing: 8,
-                    children: ['wallet', 'loyalty', 'cashback', 'deposits'].map((tab) {
+                    children: (isKc ? ['wallet', 'loyalty', 'cashback'] : ['wallet', 'loyalty', 'cashback', 'deposits']).map((tab) {
                       final active = _ledgerTab == tab;
                       return ChoiceChip(
                         label: Text(tab.toUpperCase()),
                         selected: active,
+                        selectedColor: accent,
+                        backgroundColor: svc.cardColor,
+                        labelStyle: TextStyle(
+                          color: active ? (isKc ? const Color(0xFF101010) : Colors.white) : svc.textPrimary,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 11.5,
+                        ),
+                        side: BorderSide(color: active ? accent : svc.borderColor),
+                        showCheckmark: false,
                         onSelected: (_) => setState(() => _ledgerTab = tab),
                       );
                     }).toList(),
@@ -275,15 +315,15 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                   Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFAF5E6),
+                      color: isKc ? const Color(0xFF191919) : const Color(0xFFFAF5E6),
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFD8BC7A)),
+                      border: Border.all(color: svc.borderColor),
                     ),
                     child: Text(
                       loyaltyCfg['is_enabled'] == true && ((loyaltyCfg['earn_rate_points'] ?? 0) as num) > 0
                           ? 'Loyalty Program: Earn ${loyaltyCfg['earn_rate_points']} pts per ₹${loyaltyCfg['earn_per_amount']} spent (1 pt = ₹${loyaltyCfg['redemption_value_per_point']}).'
                           : 'Loyalty point earning is currently inactive (0 pts) until configured by admin.',
-                      style: const TextStyle(fontSize: 12.5, color: AppColors.forestGreen),
+                      style: TextStyle(fontSize: 12.5, color: isKc ? const Color(0xFFBDB8AC) : AppColors.forestGreen),
                     ),
                   ),
                 ],
@@ -292,22 +332,22 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
     );
   }
 
-  Widget _metricCard(String title, String value, String sub) {
+  Widget _metricCard(String title, String value, String sub, ThulirvaService svc) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: svc.cardColor,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFDDE8D5)),
+        border: Border.all(color: svc.borderColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: Color(0xFF627054))),
+          Text(title, style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: svc.textSecondary)),
           const SizedBox(height: 4),
-          Text(value, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.forestGreen)),
+          Text(value, style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800, color: svc.isKc ? const Color(0xFFD6A85F) : AppColors.forestGreen)),
           const SizedBox(height: 2),
-          Text(sub, style: const TextStyle(fontSize: 11, color: Colors.black54)),
+          Text(sub, style: TextStyle(fontSize: 11, color: svc.textSecondary)),
         ],
       ),
     );

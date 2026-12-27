@@ -903,26 +903,30 @@ class _CustomerLiveTrackingScreenState extends ConsumerState<CustomerLiveTrackin
           ),
           const SizedBox(width: 6),
           Image.asset(
-            'assets/images/logo/thulirva_brand_logo.png',
-            width: 20,
-            height: 20,
-            errorBuilder: (_, __, ___) => const Icon(Icons.eco_rounded, color: Color(0xFF00A859), size: 20),
+            _order.isKcOrder ? 'assets/images/kari_and_catch_logo.png' : 'assets/images/logo/thulirva_brand_logo.png',
+            width: 22,
+            height: 22,
+            errorBuilder: (_, __, ___) => Icon(
+              _order.isKcOrder ? Icons.set_meal_outlined : Icons.eco_rounded,
+              color: _order.isKcOrder ? const Color(0xFFD6A85F) : const Color(0xFF00A859),
+              size: 20,
+            ),
           ),
           const SizedBox(width: 5),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Text(
-                  'Thulirva',
+                  _order.isKcOrder ? 'Kari & Catch' : 'Thulirva',
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
-                    color: Color(0xFF00A859),
+                    color: _order.isKcOrder ? const Color(0xFFD6A85F) : const Color(0xFF00A859),
                   ),
                 ),
-                Text(
+                const Text(
                   'Live Delivery Tracking',
                   style: TextStyle(
                     fontSize: 9,
@@ -1059,19 +1063,23 @@ class _CustomerLiveTrackingScreenState extends ConsumerState<CustomerLiveTrackin
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
-              children: const [
+              children: [
                 Text(
-                  'Your Thulirva Delivery Partner Has Arrived!',
-                  style: TextStyle(
+                  _order.isKcOrder
+                      ? 'Your Kari & Catch Partner Has Arrived!'
+                      : 'Your Thulirva Delivery Partner Has Arrived!',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
                     fontSize: 13,
                   ),
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Your Thulirva delivery partner has arrived near your location!',
-                  style: TextStyle(
+                  _order.isKcOrder
+                      ? 'Your Kari & Catch order has arrived near your location!'
+                      : 'Your Thulirva delivery partner has arrived near your location!',
+                  style: const TextStyle(
                     color: Color(0xFFE2E8F0),
                     fontSize: 11,
                     height: 1.25,
