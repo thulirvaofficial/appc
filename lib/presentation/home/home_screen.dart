@@ -149,28 +149,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     }
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: AppColors.forestGreen,
+      value: SystemUiOverlayStyle(
+        statusBarColor: activeService.primaryColor,
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
         systemNavigationBarColor: Colors.white,
         systemNavigationBarIconBrightness: Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: const Color(0xFFFAF8EF),
+        backgroundColor: activeService.canvasColor,
         body: RefreshIndicator(
-          color: AppColors.forestGreen,
+          color: activeService.primaryColor,
           onRefresh: _refresh,
           child: SingleChildScrollView(
             physics: const AlwaysScrollableScrollPhysics(),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // 1. Top Forest Green Header Container (Covers status bar seamlessly with 26px bottom curves)
+                // 1. Top Service Header Container (Thulirva Green / Kari & Catch Black)
                 Container(
-                  decoration: const BoxDecoration(
-                    color: AppColors.forestGreen,
-                    borderRadius: BorderRadius.only(
+                  decoration: BoxDecoration(
+                    color: activeService.primaryColor,
+                    borderRadius: const BorderRadius.only(
                       bottomLeft: Radius.circular(26),
                       bottomRight: Radius.circular(26),
                     ),
@@ -604,13 +604,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         ),
                       const SizedBox(height: 20),
 
-                      // 4. Dynamic Active Subscription Summary
-                      if (activeSubs.isNotEmpty)
-                        _buildActiveSubscriptionCard(activeSubs.first)
-                      else
-                        _buildNoSubscriptionPrompt(),
-
-                      const SizedBox(height: 20),
+                      // 4. Dynamic Active Subscription Summary (Daily Essentials only — never leak dairy card into KC)
+                      if (!activeService.isKc) ...[
+                        if (activeSubs.isNotEmpty)
+                          _buildActiveSubscriptionCard(activeSubs.first)
+                        else
+                          _buildNoSubscriptionPrompt(),
+                        const SizedBox(height: 20),
+                      ],
 
                       // 5. Offers for You Section (from backend coupons)
                       if (coupons.isNotEmpty) ...[

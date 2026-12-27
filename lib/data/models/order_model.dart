@@ -49,6 +49,16 @@ class OrderModel {
   final String? deliveryDate;
   final String? deliveryStartTime;
   final String? deliveryEndTime;
+  final String serviceType;
+  final bool isPreorder;
+  final String? scheduledDeliveryDate;
+  final String? scheduledSlotId;
+  final String? scheduledSlotLabel;
+
+  bool get isKcOrder {
+    final s = serviceType.toLowerCase().trim();
+    return s == 'meat_seafood' || s == 'kc' || s == 'kari_and_catch';
+  }
 
   dynamic get orderId => orderNumber ?? id;
   String get formattedOrderId => IdFormatter.formatOrderId(orderNumber ?? id);
@@ -121,6 +131,11 @@ class OrderModel {
     this.deliveryDate,
     this.deliveryStartTime,
     this.deliveryEndTime,
+    this.serviceType = 'daily_essentials',
+    this.isPreorder = false,
+    this.scheduledDeliveryDate,
+    this.scheduledSlotId,
+    this.scheduledSlotLabel,
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
@@ -159,6 +174,11 @@ class OrderModel {
       deliveryDate: json['delivery_date']?.toString() ?? json['deliveryDate']?.toString(),
       deliveryStartTime: json['delivery_start_time']?.toString() ?? json['deliveryStartTime']?.toString(),
       deliveryEndTime: json['delivery_end_time']?.toString() ?? json['deliveryEndTime']?.toString(),
+      serviceType: (json['service_type'] ?? json['serviceType'] ?? 'daily_essentials').toString().toLowerCase().trim(),
+      isPreorder: json['is_preorder'] == true || json['isPreorder'] == true,
+      scheduledDeliveryDate: json['scheduled_delivery_date']?.toString() ?? json['scheduledDeliveryDate']?.toString(),
+      scheduledSlotId: json['scheduled_slot_id']?.toString() ?? json['scheduledSlotId']?.toString(),
+      scheduledSlotLabel: json['scheduled_slot_label']?.toString() ?? json['scheduledSlotLabel']?.toString(),
       orderNumber: json['order_number']?.toString(),
       partnerId: json['partner_id']?.toString(),
       partnerName: json['partner_name']?.toString(),

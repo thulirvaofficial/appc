@@ -32,11 +32,11 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
   final List<String> _filters = const [
     'All Orders',
     'Pending',
-    'Active',
-    'Processing',
+    'Assigned',
+    'Accepted',
+    'Pickup',
+    'In Transit',
     'Preparing',
-    'Ready for Pickup',
-    'Out for Delivery',
     'Delivered',
     'Cancelled',
   ];
@@ -121,16 +121,29 @@ class _MyOrdersScreenState extends ConsumerState<MyOrdersScreen> {
     switch (status.toLowerCase().replaceAll(' ', '_')) {
       case 'pending':
         return 'Pending';
+      case 'assigned':
+      case 'rider_assigned':
+      case 'partner_assigned':
+        return 'Assigned';
+      case 'accepted':
+      case 'offer_accepted':
+      case 'partner_accepted':
+        return 'Accepted';
       case 'processing':
         return 'Processing';
       case 'preparing':
         return 'Preparing';
+      case 'picked_up':
+      case 'pickup_confirmed':
+      case 'pickup':
+        return 'Pickup';
       case 'ready':
       case 'ready_for_pickup':
         return 'Ready for Pickup';
       case 'shipped':
+      case 'in_transit':
       case 'out_for_delivery':
-        return 'Out for Delivery';
+        return 'In Transit';
       case 'delivered':
         return 'Delivered';
       case 'cancelled':

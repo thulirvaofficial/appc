@@ -137,6 +137,8 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
     bool phoneVerified = true;
     bool isSendingOtp = false;
     bool isVerifyingOtp = false;
+    bool isSaving = false;
+    String? modalError;
     String? otpSentMessage;
     final otpCtrl = TextEditingController();
 
@@ -360,14 +362,26 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+                  if (modalError != null && modalError!.isNotEmpty) ...[
+                    Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(modalError!, style: const TextStyle(color: Color(0xFFB91C1C), fontSize: 12.5, fontWeight: FontWeight.w600)),
+                    ),
+                  ],
 
                   // Actions
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
-                          onPressed: () => Navigator.pop(ctx),
+                          onPressed: isSaving ? null : () => Navigator.pop(ctx),
                           style: OutlinedButton.styleFrom(
                             side: const BorderSide(color: Color(0xFF6E8072)),
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -380,77 +394,76 @@ class _MyProfileScreenState extends ConsumerState<MyProfileScreen> {
                       Expanded(
                         flex: 2,
                         child: ElevatedButton(
-                          onPressed: () async {
-                            final name = nameCtrl.text.trim();
-                            final email = emailCtrl.text.trim();
-                            final phone = phoneCtrl.text.trim();
-                            final altPhone = altPhoneCtrl.text.trim();
-                            final addr = addrCtrl.text.trim();
-                            final city = cityCtrl.text.trim();
-                            final pin = pinCtrl.text.trim();
+                          onPressed: isSaving
+                              ? null
+                              : () async {
+                                  final name = nameCtrl.text.trim();
+                                  final email = emailCtrl.text.trim();
+                                  final phone = phoneCtrl.text.trim();
+                                  final altPhone = altPhoneCtrl.text.trim();
+                                  final addr = addrCtrl.text.trim();
+                                  final city = cityCtrl.text.trim();
+                                  final pin = pinCtrl.text.trim();
 
-                            if (name.isEmpty) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter your full name')),
-                              );
-                              return;
-                            }
-                            if (email.isEmpty || !email.contains('@')) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter a valid email address')),
-                              );
-                              return;
-                            }
-                            if (phone.isEmpty || phone.length < 10) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please enter a valid 10-digit phone number')),
-                              );
-                              return;
-                            }
-                            if (phoneChanged && !phoneVerified) {
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(content: Text('Please complete OTP verification for the new phone number')),
-                              );
-                              return;
-                            }
+                                  if (name.isEmpty) {
+                                    setModalState(() => modalError = 'Please enter your full name');
+                                    return;
+                                  }
+                                  if (email.isEmpty || !email.contains('@')) {
+                                    setModalState(() => modalError = 'Please enter a valid email address');
+                                    return;
+                                  }
+                                  if (phone.isEmpty || phone.length < 10) {
+                                    setModalState(() => modalError = 'Please enter a valid 10-digit phone number');
+                                    return;
+                                  }
+                                  if (phoneChanged && !phoneVerified) {
+                                    setModalState(() => modalError = 'Please complete OTP verification for the new phone number');
+                                    return;
+                                  }
 
-                            Navigator.pop(ctx);
+                                  setModalState(() {
+                                    isSaving = true;
+                                    modalError = null;
+                                  });
 
-                            final success = await ref.read(authProvider.notifier).updateProfile(
-                                  name: name,
-                                  email: email,
-                                  phone: phone,
-                                  alternatePhone: altPhone.isNotEmpty ? altPhone : null,
-                                  address: addr.isNotEmpty ? addr : null,
-                                  city: city.isNotEmpty ? city : null,
-                                  pincode: pin.isNotEmpty ? pin : null,
-                                );
+                                  final success = await ref.read(authProvider.notifier).updateProfile(
+                                        name: name,
+                                        email: email,
+                                        phone: phone,
+                                        alternatePhone: altPhone.isNotEmpty ? altPhone : null,
+                                        address: addr.isNotEmpty ? addr : null,
+                                        city: city.isNotEmpty ? city : null,
+                                        pincode: pin.isNotEmpty ? pin : null,
+                                      );
 
-                            if (mounted) {
-                              if (success) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('✓ Profile updated successfully! Changes synced to account.'),
-                                    backgroundColor: AppColors.forestGreen,
-                                  ),
-                                );
-                              } else {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(
-                                    content: Text('Failed to update profile. Please try again.'),
-                                    backgroundColor: Colors.red,
-                                  ),
-                                );
-                              }
-                            }
-                          },
+                                  if (!ctx.mounted) return;
+                                  if (success) {
+                                    Navigator.pop(ctx);
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('✓ Profile updated successfully! Changes synced to account.'),
+                                          backgroundColor: AppColors.forestGreen,
+                                        ),
+                                      );
+                                    }
+                                  } else {
+                                    setModalState(() {
+                                      isSaving = false;
+                                      modalError = 'Failed to update profile. Please check your connection and try again.';
+                                    });
+                                  }
+                                },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.forestGreen,
                             foregroundColor: Colors.white,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                             padding: const EdgeInsets.symmetric(vertical: 14),
                           ),
-                          child: const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.w800)),
+                          child: isSaving
+                              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.w800)),
                         ),
                       ),
                     ],

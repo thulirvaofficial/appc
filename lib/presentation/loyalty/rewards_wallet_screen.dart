@@ -2,6 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/constants/app_colors.dart';
 import '../../providers/rewards_provider.dart';
+import '../../providers/service_provider.dart';
+
+String _safeRewardsError(String raw) {
+  if (raw.isEmpty ||
+      RegExp(r'relation\s+"|column\s+"|syntax error|constraint|pg_|does not exist|duplicate key|500|exception', caseSensitive: false)
+          .hasMatch(raw)) {
+    return 'Wallet & Rewards is temporarily unavailable. Please try again shortly.';
+  }
+  return raw.replaceFirst(RegExp(r'^Exception:\s*'), '');
+}
 
 class RewardsWalletScreen extends ConsumerStatefulWidget {
   const RewardsWalletScreen({super.key});
@@ -33,10 +43,12 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
     final eligibleDeposits = depositRecords.where((d) => d['status'] == 'eligible').toList();
     final loyaltyCfg = Map<String, dynamic>.from(st.configs['loyalty'] ?? {});
 
+    final svc = ref.watch(activeServiceProvider);
+
     return Scaffold(
-      backgroundColor: AppColors.lightCream,
+      backgroundColor: svc.canvasColor,
       appBar: AppBar(
-        backgroundColor: AppColors.forestGreen,
+        backgroundColor: svc.primaryColor,
         foregroundColor: Colors.white,
         title: const Text('Wallet, Loyalty & Rewards'),
         actions: [
@@ -48,7 +60,37 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
       ),
       body: st.isLoading && st.wallet.isEmpty
           ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
+          : (st.error != null && st.error!.isNotEmpty && st.wallet.isEmpty)
+              ? Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.account_balance_wallet_outlined, size: 48, color: Color(0xFFD6B45C)),
+                        const SizedBox(height: 12),
+                        const Text(
+                          'Wallet & Rewards Unavailable',
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          _safeRewardsError(st.error!),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(color: Colors.black54, fontSize: 13),
+                        ),
+                        const SizedBox(height: 16),
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(backgroundColor: AppColors.forestGreen, foregroundColor: Colors.white),
+                          onPressed: () => ref.read(rewardsProvider.notifier).fetchSummary(),
+                          icon: const Icon(Icons.refresh, size: 18),
+                          label: const Text('Try Again'),
+                        ),
+                      ],
+                    ),
+                  ),
+                )
+              : RefreshIndicator(
               onRefresh: () => ref.read(rewardsProvider.notifier).fetchSummary(),
               child: ListView(
                 padding: const EdgeInsets.all(16),
@@ -57,11 +99,11 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.forestGreen, Color(0xFF0E2B1E)],
+                      gradient: LinearGradient(
+                        colors: [svc.primaryColor, svc.darkColor],
                       ),
                       borderRadius: BorderRadius.circular(18),
-                      border: Border.all(color: const Color(0xFFD8BC7A)),
+                      border: Border.all(color: svc.accentColor),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -153,7 +195,9 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                                   }
                                 } catch (e) {
                                   if (mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(content: Text(_safeRewardsError(e.toString()))),
+                                    );
                                   }
                                 }
                               },
@@ -197,7 +241,9 @@ class _RewardsWalletScreenState extends ConsumerState<RewardsWalletScreen> {
                             }
                           } catch (e) {
                             if (mounted) {
-                              ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text(_safeRewardsError(e.toString()))),
+                              );
                             }
                           }
                         },

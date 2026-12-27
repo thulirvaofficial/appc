@@ -24,6 +24,8 @@ class ProductDetailsScreen extends ConsumerStatefulWidget {
 class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
   int _quantity = 1;
   ProductVariantModel? _selectedVariant;
+  String? _selectedCut;
+  String? _selectedCleaning;
   bool _isFavorite = false;
 
   @override
@@ -31,6 +33,8 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
     super.initState();
     final p = widget.product;
     _selectedVariant = p.defaultVariant ?? (p.variants.isNotEmpty ? p.variants.first : null);
+    if (p.cutOptions.isNotEmpty) _selectedCut = p.cutOptions.first.toString();
+    if (p.cleaningOptions.isNotEmpty) _selectedCleaning = p.cleaningOptions.first.toString();
   }
 
   @override
@@ -231,11 +235,74 @@ class _ProductDetailsScreenState extends ConsumerState<ProductDetailsScreen> {
                         ],
                         const SizedBox(height: 18),
 
+                        if (p.cutOptions.isNotEmpty) ...[
+                          Text('Cut Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: p.cutOptions.map((c) {
+                              final label = c.toString();
+                              final sel = _selectedCut == label;
+                              return ChoiceChip(
+                                label: Text(label),
+                                selected: sel,
+                                onSelected: (_) => setState(() => _selectedCut = label),
+                                selectedColor: const Color(0xFF111111),
+                                labelStyle: TextStyle(color: sel ? const Color(0xFFD6AD45) : Colors.black87, fontSize: 12.5, fontWeight: FontWeight.w700),
+                                showCheckmark: false,
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        if (p.cleaningOptions.isNotEmpty) ...[
+                          Text('Cleaning Preference', style: AppTypography.titleSmall.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: p.cleaningOptions.map((c) {
+                              final label = c.toString();
+                              final sel = _selectedCleaning == label;
+                              return ChoiceChip(
+                                label: Text(label),
+                                selected: sel,
+                                onSelected: (_) => setState(() => _selectedCleaning = label),
+                                selectedColor: const Color(0xFF111111),
+                                labelStyle: TextStyle(color: sel ? const Color(0xFFD6AD45) : Colors.black87, fontSize: 12.5, fontWeight: FontWeight.w700),
+                                showCheckmark: false,
+                              );
+                            }).toList(),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
+                        // Stock availability indicator
+                        Container(
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                            color: ((_selectedVariant?.stock ?? p.stock) > 0) ? const Color(0xFFE8F5E9) : const Color(0xFFFEE2E2),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            ((_selectedVariant?.stock ?? p.stock) > 0)
+                                ? 'In Stock (${_selectedVariant?.stock ?? p.stock} available)'
+                                : 'Currently Out of Stock',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: ((_selectedVariant?.stock ?? p.stock) > 0) ? const Color(0xFF15803D) : const Color(0xFFB91C1C),
+                            ),
+                          ),
+                        ),
                         // Description
                         Text(
                           p.description != null && p.description!.isNotEmpty
                               ? p.description!
-                              : 'Made from fresh, high-quality cow milk. No preservatives. Soft, fresh and healthy for your family.',
+                              : (p.serviceType == 'meat_seafood'
+                                  ? 'Freshly cut and hygienically cleaned to order for your scheduled delivery slot.'
+                                  : 'Fresh, pure, and carefully sourced with zero preservatives for your family.'),
                           style: AppTypography.bodyMedium.copyWith(
                             color: AppColors.textMid,
                             fontSize: 13,

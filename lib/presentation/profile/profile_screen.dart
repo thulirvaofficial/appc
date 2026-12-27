@@ -5,6 +5,7 @@ import '../../core/constants/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/id_formatter.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/service_provider.dart';
 import '../auth/login_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../orders/my_orders_screen.dart';
@@ -31,11 +32,12 @@ class ProfileScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authProvider);
+    final svc = ref.watch(activeServiceProvider);
     final user = authState.user;
-    final initial = (user?.name.isNotEmpty == true) ? user!.name[0].toUpperCase() : 'T';
+    final initial = (user?.name.isNotEmpty == true) ? user!.name[0].toUpperCase() : (svc.isKc ? 'K' : 'T');
 
     return Scaffold(
-      backgroundColor: const Color(0xFFFAF7EE),
+      backgroundColor: svc.canvasColor,
       appBar: ThulirvaAppBar(
         showBack: false,
         showNotifications: true,
@@ -46,7 +48,7 @@ class ProfileScreen extends ConsumerWidget {
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 108),
           child: Column(
             children: [
               // 1. Pastoral Farm Header Card (Clickable -> Opens My Profile Screen)
@@ -62,7 +64,7 @@ class ProfileScreen extends ConsumerWidget {
                   width: double.infinity,
                   height: 130,
                   decoration: BoxDecoration(
-                    color: AppColors.forestGreen,
+                    color: svc.primaryColor,
                     borderRadius: BorderRadius.circular(22),
                     boxShadow: [
                       BoxShadow(
